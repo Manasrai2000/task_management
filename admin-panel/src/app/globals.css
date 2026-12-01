@@ -1,0 +1,142 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: var(--ds-radius-sm);
+  --radius-md: var(--ds-radius);
+  --radius-lg: var(--ds-radius-lg);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+/* ============================================================================
+ * CENTRALIZED DESIGN SYSTEM TOKENS (Single Source of Truth)
+ * Mirror of src/config/design-system.ts -> DEFAULT_DESIGN_TOKENS
+ * ========================================================================== */
+:root {
+  /* Colors */
+  --ds-primary: #0158ff;
+  --ds-primary-hover: #0046cc;
+  --ds-primary-foreground: #ffffff;
+  --ds-accent: #eff4ff;
+  --ds-accent-foreground: #0158ff;
+  --ds-background: #f8fafc;
+  --ds-foreground: #0f172a;
+  --ds-card: #ffffff;
+  --ds-muted: #f1f5f9;
+  --ds-muted-foreground: #64748b;
+  --ds-border: #e2e8f0;
+  --ds-input: #cbd5e1;
+  --ds-destructive: #dc2626;
+
+  /* Typography */
+  --ds-font-size-base: 13px;
+  --ds-font-size-xs: 11px;
+  --ds-font-size-sm: 12px;
+  --ds-font-size-md: 14px;
+  --ds-font-size-title: 15px;
+  --ds-line-height-base: 1.4;
+
+  /* Paddings & Control Heights */
+  --ds-pad-page: 14px;
+  --ds-gap-section: 12px;
+  --ds-pad-card-x: 14px;
+  --ds-pad-card-y: 10px;
+  --ds-pad-dialog: 16px;
+  --ds-pad-cell-x: 10px;
+  --ds-pad-cell-y: 6px;
+  --ds-h-table-head: 32px;
+  --ds-h-btn: 28px;
+  --ds-h-btn-sm: 24px;
+  --ds-h-btn-lg: 32px;
+  --ds-pad-btn-x: 10px;
+  --ds-h-input: 32px;
+  --ds-pad-input-x: 10px;
+  --ds-w-sidebar: 216px;
+  --ds-h-topbar: 44px;
+  --ds-h-loader: 2px;
+
+  /* Radius */
+  --ds-radius: 6px;
+  --ds-radius-sm: 4px;
+  --ds-radius-lg: 8px;
+  --ds-radius-badge: 4px;
+  --ds-radius-logo: 6px;
+
+  /* Semantic aliases consumed by Tailwind & shadcn/ui */
+  --radius: var(--ds-radius);
+  --background: var(--ds-background);
+  --foreground: var(--ds-foreground);
+  --card: var(--ds-card);
+  --card-foreground: var(--ds-foreground);
+  --popover: var(--ds-card);
+  --popover-foreground: var(--ds-foreground);
+  --primary: var(--ds-primary);
+  --primary-foreground: var(--ds-primary-foreground);
+  --secondary: var(--ds-muted);
+  --secondary-foreground: var(--ds-foreground);
+  --muted: var(--ds-muted);
+  --muted-foreground: var(--ds-muted-foreground);
+  --accent: var(--ds-accent);
+  --accent-foreground: var(--ds-accent-foreground);
+  --destructive: var(--ds-destructive);
+  --destructive-foreground: #ffffff;
+  --border: var(--ds-border);
+  --input: var(--ds-input);
+  --ring: var(--ds-primary);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html,
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-size: var(--ds-font-size-base);
+    line-height: var(--ds-line-height-base);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+
+  button,
+  a,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+}
+
+@keyframes linear-indeterminate {
+  0% {
+    transform: translateX(-100%) scaleX(0.35);
+  }
+  50% {
+    transform: translateX(35%) scaleX(0.55);
+  }
+  100% {
+    transform: translateX(120%) scaleX(0.3);
+  }
+}
+
+.animate-linear-indeterminate {
+  animation: linear-indeterminate 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

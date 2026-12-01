@@ -1,0 +1,92 @@
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
+import { AppModule } from './app.module';
+
+export function configureApp(app: INestApplication): void {
+  app.use(helmet());
+  app.enableCors({
+    origin: true,
+    credentials: true,
+  });
+
+  app.setGlobalPrefix('api/v1');
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: { enableImplicitConversion: true },
+    }),
+  );
+}
+
+export function buildSwaggerDocument(app: INestApplication) {
+  const config = new DocumentBuilder()
+    .setTitle('Task Management Platform API')
+    .setDescription(
+      [
+        'Multi-company Task Management API built with NestJS, PostgreSQL, Prisma, and JWT + Rotating Refresh Tokens.',
+        '',
+        '### Authentication & Multi-Tenancy',
+        '- Login via `POST /api/v1/auth/login` to receive `accessToken`, `refreshToken`, and full `user` profile details (including company memberships & resolved capabilities).',
+        '- Click **Authorize** and paste your `accessToken` into **JWT-auth**.',
+        '- For company-scoped routes, pass `x-company-id` header or `:companyId` route parameter (supports Super Admin and multi-company Admin company switching).',
+      ].join('\n'),
+    )
+    .setVersion('1.0.0')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Paste JWT Access Token',
+      },
+      'JWT-auth',
+    )
+    .addTag('Auth', 'Login, JWT + Refresh Token rotation, Logout, Profile & Company Switching')
+    .addTag('Companies', 'Super Admin company management & Company Admin assignment')
+    .addTag('Memberships & Roles', 'Employee onboarding, manager reporting lines, deactivation & RBAC matrix')
+    .addTag('Projects', 'Project creation, multiple project owners & project member assignment')
+    .addTag('Tasks', 'Tasks, sub-tasks, deadline extensions, blocking, comments & dashboard')
+    .addTag('Delay Reviews', 'Delay reason submission, dynamic manager routing & acknowledgement queue')
+    .addTag('Analytics', 'Overdue reports, performance metrics & employee ranking (Admin only)')
+    .addTag('Personal Workspace', 'Personal Dashboard & Calendar View')
+    .addTag('Notifications', 'In-app notifications, SSE stream & Daily Task Summary Report')
+    .addTag('Platform (Super Admin)', 'Cross-company overview, global users & health checks')
+    .build();
+
+  return SwaggerModule.createDocument(app, config);
+}
+
+async function bootstrap(): Promise<void> {
+  const app = await NestFactory.create(AppModule);
+  configureApp(app);
+
+  const configService = app.get(ConfigService);
+  const swaggerEnabled = configService.get<boolean>('SWAGGER_ENABLED') ?? true;
+
+  if (swaggerEnabled) {
+    const document = buildSwaggerDocument(app);
+    SwaggerModule.setup('docs', app, document, {
+      swaggerOptions: {
+        persistAuthorization: true,
+        tagsSorter: 'alpha',
+      },
+    });
+  }
+
+  const port = configService.get<number>('PORT') ?? 3000;
+  await app.listen(port);
+  console.log(`API running at http://localhost:${port}/api/v1`);
+  if (swaggerEnabled) {
+    console.log(`Swagger UI available at http://localhost:${port}/docs`);
+  }
+}
+
+if (require.main === module) {
+  void bootstrap();
+}

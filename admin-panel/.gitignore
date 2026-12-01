@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.next-cap/
+out/
+build/
+.env*.local
+!.env.local.example
+*.tsbuildinfo
+next-env.d.ts

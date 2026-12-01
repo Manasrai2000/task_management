@@ -1,0 +1,444 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RecordStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CompanyRole {
+  COMPANY_ADMIN
+  EMPLOYEE
+}
+
+enum ProjectStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum TaskStatus {
+  UNASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  DELAYED
+}
+
+enum DelayReviewStatus {
+  PENDING_REVIEW
+  ACKNOWLEDGED
+}
+
+enum NotificationType {
+  TASK_ASSIGNED
+  COMMENT_ADDED
+  DEADLINE_APPROACHING
+  TASK_DELAYED
+  DEADLINE_EXTENDED
+  TASK_BLOCKED
+  BLOCKER_RESOLVED
+  DELAY_REASON_SUBMITTED
+  DELAY_REASON_ACKNOWLEDGED
+  DAILY_TASK_SUMMARY
+}
+
+enum RecurrenceFrequency {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum AttachmentStatus {
+  PENDING
+  READY
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String       @map("password_hash")
+  fullName     String       @map("full_name")
+  avatarUrl    String?      @map("avatar_url")
+  timezone     String       @default("UTC")
+  isSuperAdmin Boolean      @default(false) @map("is_super_admin")
+  status       RecordStatus @default(ACTIVE)
+  lastLoginAt  DateTime?    @map("last_login_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  memberships   CompanyMembership[]
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model Company {
+  id        String       @id @default(uuid())
+  name      String
+  slug      String       @unique
+  status    RecordStatus @default(ACTIVE)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  settings    CompanySettings?
+  memberships CompanyMembership[]
+  projects      Project[]
+  tasks         Task[]
+  delayReasons  TaskDelayReason[]
+  notifications Notification[]
+  dependencies  TaskDependency[]
+  templates     TaskTemplate[]
+  attachments   TaskAttachment[]
+
+  @@map("companies")
+}
+
+model CompanySettings {
+  id                               String  @id @default(uuid())
+  companyId                        String  @unique @map("company_id")
+  earlyCompletionHours             Int     @default(24) @map("early_completion_hours")
+  weightBeforeTime                 Float   @default(1.0) @map("weight_before_time")
+  weightOnTime                     Float   @default(0.7) @map("weight_on_time")
+  weightDelayed                    Float   @default(1.0) @map("weight_delayed")
+  minTasksForRanking               Int     @default(5) @map("min_tasks_for_ranking")
+  allowProjectOwnersCreateProjects Boolean @default(false) @map("allow_project_owners_create_projects")
+  defaultTimezone                  String  @default("UTC") @map("default_timezone")
+  dailySummaryHour                 Int     @default(8) @map("daily_summary_hour")
+  slackWebhookUrl                  String? @map("slack_webhook_url")
+  emailDigestEnabled               Boolean @default(false) @map("email_digest_enabled")
+  createdAt                        DateTime @default(now()) @map("created_at")
+  updatedAt                        DateTime @updatedAt @map("updated_at")
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("company_settings")
+}
+
+model CompanyMembership {
+  id                  String       @id @default(uuid())
+  companyId           String       @map("company_id")
+  userId              String       @map("user_id")
+  role                CompanyRole  @default(EMPLOYEE)
+  designation         String?
+  managerMembershipId String?      @map("manager_membership_id")
+  status              RecordStatus @default(ACTIVE)
+  joinedAt            DateTime     @default(now()) @map("joined_at")
+  deactivatedAt       DateTime?    @map("deactivated_at")
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+
+  company       Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  manager       CompanyMembership?  @relation("ReportingLine", fields: [managerMembershipId], references: [id], onDelete: SetNull)
+  directReports CompanyMembership[] @relation("ReportingLine")
+  ownedProjects      ProjectOwner[]
+  projectMemberships ProjectMember[]
+  assignedTasks      Task[]          @relation("TaskAssignee")
+  createdTasks       Task[]          @relation("TaskCreator")
+  grantedExtensions  TaskExtension[] @relation("ExtensionGranter")
+  blocksInitiated    TaskBlock[]     @relation("BlockedByUser")
+  blocksBlocking     TaskBlock[]     @relation("BlockingUser")
+  blocksResolved      TaskBlock[]       @relation("BlockResolver")
+  taskComments        TaskComment[]
+  submittedDelays     TaskDelayReason[] @relation("DelayReasonSubmitter")
+  reviewedDelays      TaskDelayReason[] @relation("DelayReasonReviewer")
+  notifications       Notification[]
+  createdTemplates    TaskTemplate[]    @relation("TemplateCreator")
+  defaultTemplates    TaskTemplate[]    @relation("TemplateDefaultAssignee")
+  uploadedAttachments TaskAttachment[]  @relation("AttachmentUploader")
+  createdDependencies TaskDependency[]  @relation("DependencyCreator")
+
+  @@unique([companyId, userId])
+  @@index([userId, status])
+  @@index([companyId, role, status])
+  @@map("company_memberships")
+}
+
+model RefreshToken {
+  id                String    @id @default(uuid())
+  userId            String    @map("user_id")
+  familyId          String    @map("family_id")
+  tokenHash         String    @unique @map("token_hash")
+  userAgent         String?   @map("user_agent")
+  ipAddress         String?   @map("ip_address")
+  expiresAt         DateTime  @map("expires_at")
+  revokedAt         DateTime? @map("revoked_at")
+  replacedByTokenId String?   @map("replaced_by_token_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model Project {
+  id                    String        @id @default(uuid())
+  companyId             String        @map("company_id")
+  name                  String
+  description           String?
+  startDate             DateTime      @map("start_date")
+  endDate               DateTime?     @map("end_date")
+  status                ProjectStatus @default(ACTIVE)
+  createdByMembershipId String?       @map("created_by_membership_id")
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  company   Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  owners    ProjectOwner[]
+  members   ProjectMember[]
+  tasks     Task[]
+  templates TaskTemplate[]
+
+  @@index([companyId, status])
+  @@map("projects")
+}
+
+model ProjectOwner {
+  id           String   @id @default(uuid())
+  projectId    String   @map("project_id")
+  membershipId String   @map("membership_id")
+  assignedAt   DateTime @default(now()) @map("assigned_at")
+
+  project    Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  membership CompanyMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, membershipId])
+  @@index([membershipId])
+  @@map("project_owners")
+}
+
+model ProjectMember {
+  id           String   @id @default(uuid())
+  projectId    String   @map("project_id")
+  membershipId String   @map("membership_id")
+  addedAt      DateTime @default(now()) @map("added_at")
+
+  project    Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  membership CompanyMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, membershipId])
+  @@index([membershipId])
+  @@map("project_members")
+}
+
+model Task {
+  id                    String     @id @default(uuid())
+  companyId             String     @map("company_id")
+  projectId             String     @map("project_id")
+  parentTaskId          String?    @map("parent_task_id")
+  title                 String
+  description           String?
+  notes                 String?
+  assigneeMembershipId  String?    @map("assignee_membership_id")
+  createdByMembershipId String?    @map("created_by_membership_id")
+  status                TaskStatus @default(UNASSIGNED)
+  originalDeadline      DateTime   @map("original_deadline")
+  currentDeadline       DateTime   @map("current_deadline")
+  wasDelayed            Boolean    @default(false) @map("was_delayed")
+  delayedAt             DateTime?  @map("delayed_at")
+  completedAt           DateTime?  @map("completed_at")
+  isBlocked              Boolean    @default(false) @map("is_blocked")
+  deadlineWarningSentFor DateTime?  @map("deadline_warning_sent_for")
+  version                Int        @default(1)
+  createdAt             DateTime   @default(now()) @map("created_at")
+  updatedAt             DateTime   @updatedAt @map("updated_at")
+
+  company    Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project    Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parentTask Task?              @relation("SubTasks", fields: [parentTaskId], references: [id], onDelete: Cascade)
+  subTasks   Task[]             @relation("SubTasks")
+  assignee   CompanyMembership? @relation("TaskAssignee", fields: [assigneeMembershipId], references: [id], onDelete: SetNull)
+  createdBy  CompanyMembership? @relation("TaskCreator", fields: [createdByMembershipId], references: [id], onDelete: SetNull)
+  extensions    TaskExtension[]
+  blocks        TaskBlock[]
+  comments      TaskComment[]
+  delayReasons  TaskDelayReason[]
+  dependencies  TaskDependency[] @relation("TaskDependencies")
+  dependents    TaskDependency[] @relation("TaskDependents")
+  attachments   TaskAttachment[]
+
+  @@index([companyId, projectId, status])
+  @@index([companyId, assigneeMembershipId, status])
+  @@index([companyId, status, originalDeadline])
+  @@index([parentTaskId])
+  @@map("tasks")
+}
+
+model TaskExtension {
+  id                    String   @id @default(uuid())
+  companyId             String   @map("company_id")
+  taskId                String   @map("task_id")
+  previousDeadline      DateTime @map("previous_deadline")
+  newDeadline           DateTime @map("new_deadline")
+  grantedByMembershipId String?  @map("granted_by_membership_id")
+  reason                String?
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  task      Task               @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  grantedBy CompanyMembership? @relation("ExtensionGranter", fields: [grantedByMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt])
+  @@map("task_extensions")
+}
+
+model TaskBlock {
+  id                     String    @id @default(uuid())
+  companyId              String    @map("company_id")
+  taskId                 String    @map("task_id")
+  blockedByMembershipId  String?   @map("blocked_by_membership_id")
+  blockingMembershipId   String?   @map("blocking_membership_id")
+  reason                 String
+  blockedAt              DateTime  @default(now()) @map("blocked_at")
+  unblockedAt            DateTime? @map("unblocked_at")
+  resolvedByMembershipId String?   @map("resolved_by_membership_id")
+
+  task       Task               @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  blockedBy  CompanyMembership? @relation("BlockedByUser", fields: [blockedByMembershipId], references: [id], onDelete: SetNull)
+  blocking   CompanyMembership? @relation("BlockingUser", fields: [blockingMembershipId], references: [id], onDelete: SetNull)
+  resolvedBy CompanyMembership? @relation("BlockResolver", fields: [resolvedByMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([taskId, unblockedAt])
+  @@index([companyId, blockingMembershipId, unblockedAt])
+  @@map("task_blocks")
+}
+
+model TaskComment {
+  id                 String   @id @default(uuid())
+  companyId          String   @map("company_id")
+  taskId             String   @map("task_id")
+  parentCommentId    String?  @map("parent_comment_id")
+  authorMembershipId String?  @map("author_membership_id")
+  body               String
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  task          Task               @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  parentComment TaskComment?       @relation("CommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  replies       TaskComment[]      @relation("CommentReplies")
+  author        CompanyMembership? @relation(fields: [authorMembershipId], references: [id], onDelete: SetNull)
+  attachments   TaskAttachment[]
+
+  @@index([taskId, createdAt])
+  @@map("task_comments")
+}
+
+model TaskDelayReason {
+  id                      String            @id @default(uuid())
+  companyId               String            @map("company_id")
+  taskId                  String            @map("task_id")
+  submittedByMembershipId String?           @map("submitted_by_membership_id")
+  reason                  String
+  reviewStatus            DelayReviewStatus @default(PENDING_REVIEW) @map("review_status")
+  reviewedByMembershipId  String?           @map("reviewed_by_membership_id")
+  reviewedAt              DateTime?         @map("reviewed_at")
+  managerComment          String?           @map("manager_comment")
+  createdAt               DateTime          @default(now()) @map("created_at")
+
+  company     Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  task        Task               @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  submittedBy CompanyMembership? @relation("DelayReasonSubmitter", fields: [submittedByMembershipId], references: [id], onDelete: SetNull)
+  reviewedBy  CompanyMembership? @relation("DelayReasonReviewer", fields: [reviewedByMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, reviewStatus, createdAt])
+  @@index([taskId, createdAt])
+  @@map("task_delay_reasons")
+}
+
+model Notification {
+  id                    String           @id @default(uuid())
+  companyId             String           @map("company_id")
+  recipientMembershipId String           @map("recipient_membership_id")
+  type                  NotificationType
+  entityType            String           @map("entity_type")
+  entityId              String           @map("entity_id")
+  title                 String
+  body                  String
+  payload               Json?
+  isRead                Boolean          @default(false) @map("is_read")
+  readAt                DateTime?        @map("read_at")
+  createdAt             DateTime         @default(now()) @map("created_at")
+
+  company   Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  recipient CompanyMembership @relation(fields: [recipientMembershipId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, recipientMembershipId, isRead, createdAt])
+  @@index([companyId, type, createdAt])
+  @@map("notifications")
+}
+
+model TaskDependency {
+  id                    String   @id @default(uuid())
+  companyId             String   @map("company_id")
+  taskId                String   @map("task_id")
+  dependsOnTaskId       String   @map("depends_on_task_id")
+  createdByMembershipId String?  @map("created_by_membership_id")
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  company   Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  task      Task               @relation("TaskDependencies", fields: [taskId], references: [id], onDelete: Cascade)
+  dependsOn Task               @relation("TaskDependents", fields: [dependsOnTaskId], references: [id], onDelete: Cascade)
+  createdBy CompanyMembership? @relation("DependencyCreator", fields: [createdByMembershipId], references: [id], onDelete: SetNull)
+
+  @@unique([taskId, dependsOnTaskId])
+  @@index([companyId, taskId])
+  @@index([companyId, dependsOnTaskId])
+  @@map("task_dependencies")
+}
+
+model TaskTemplate {
+  id                          String              @id @default(uuid())
+  companyId                   String              @map("company_id")
+  projectId                   String              @map("project_id")
+  createdByMembershipId       String?             @map("created_by_membership_id")
+  defaultAssigneeMembershipId String?             @map("default_assignee_membership_id")
+  title                       String
+  description                 String?
+  notes                       String?
+  recurrenceFrequency         RecurrenceFrequency @default(NONE) @map("recurrence_frequency")
+  dueOffsetDays               Int                 @default(3) @map("due_offset_days")
+  nextRunAt                   DateTime?           @map("next_run_at")
+  lastRunAt                   DateTime?           @map("last_run_at")
+  isActive                    Boolean             @default(true) @map("is_active")
+  createdAt                   DateTime            @default(now()) @map("created_at")
+  updatedAt                   DateTime            @updatedAt @map("updated_at")
+
+  company         Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  project         Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy       CompanyMembership? @relation("TemplateCreator", fields: [createdByMembershipId], references: [id], onDelete: SetNull)
+  defaultAssignee CompanyMembership? @relation("TemplateDefaultAssignee", fields: [defaultAssigneeMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, isActive, nextRunAt])
+  @@map("task_templates")
+}
+
+model TaskAttachment {
+  id                     String           @id @default(uuid())
+  companyId              String           @map("company_id")
+  taskId                 String           @map("task_id")
+  commentId              String?          @map("comment_id")
+  uploadedByMembershipId String?          @map("uploaded_by_membership_id")
+  fileName               String           @map("file_name")
+  mimeType               String           @map("mime_type")
+  sizeBytes              Int              @default(0) @map("size_bytes")
+  storageKey             String           @map("storage_key")
+  url                    String?
+  status                 AttachmentStatus @default(PENDING)
+  createdAt              DateTime         @default(now()) @map("created_at")
+
+  company    Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  task       Task               @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  comment    TaskComment?       @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  uploadedBy CompanyMembership? @relation("AttachmentUploader", fields: [uploadedByMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt])
+  @@map("task_attachments")
+}
