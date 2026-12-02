@@ -106,12 +106,12 @@ export const PERMISSIONS_MATRIX: PermissionMatrixEntry[] = [
   },
   {
     capability: Capability.TASK_EXTEND_DEADLINE,
-    description: 'Grant deadline extensions after deadline passes (FAQ #2)',
+    description: 'Grant deadline extensions after deadline passes (Project Admin only)',
     superAdmin: true,
     companyAdmin: true,
     projectOwner: true,
-    employee: 'contextual',
-    notes: 'Per FAQ #2: allowed for task creator, project owner, company admin, or super admin',
+    employee: false,
+    notes: 'Restricted to Project Owners (Project Admins), Company Admin, and Super Admin',
   },
   {
     capability: Capability.DASHBOARD_PERSONAL_VIEW,

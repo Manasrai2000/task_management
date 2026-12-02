@@ -91,18 +91,30 @@ export default function MembersPage() {
     if (!companyId) return;
     setSaving(true);
     try {
-      await apiRequest(`/companies/${companyId}/members`, {
+      const res = await apiRequest<{
+        generatedPassword?: string;
+        emailSent?: boolean;
+      }>(`/companies/${companyId}/members`, {
         method: 'POST',
         body: JSON.stringify({
           email,
           ...(fullName.trim() ? { fullName: fullName.trim() } : {}),
-          ...(password ? { password } : {}),
+          ...(password.trim() ? { password: password.trim() } : {}),
           ...(designation.trim() ? { designation: designation.trim() } : {}),
           role,
           ...(managerId !== NONE_MANAGER ? { managerMembershipId: managerId } : {}),
         }),
       });
-      toast.success('Member added');
+      if (res.generatedPassword) {
+        toast.success(
+          res.emailSent
+            ? `Member invited & credentials emailed (${res.generatedPassword})`
+            : `Member created! Auto-generated password: ${res.generatedPassword}`,
+          { duration: 9000 },
+        );
+      } else {
+        toast.success('Member added');
+      }
       setAddOpen(false);
       setEmail('');
       setFullName('');
@@ -328,10 +340,10 @@ export default function MembersPage() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="m-pass">Password (new user)</Label>
+                <Label htmlFor="m-pass">Password (auto-generated if blank)</Label>
                 <PasswordInput
                   id="m-pass"
-                  placeholder="Min 8 chars"
+                  placeholder="Leave blank to auto-generate & email"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />

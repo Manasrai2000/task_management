@@ -618,19 +618,16 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException('Cannot extend deadline on a completed task');
     }
 
-    // FAQ #2: Allowed for task creator, project owner, company admin, or super admin
+    // Only Project Owner (Project Admin), Company Admin, or Super Admin can grant extensions
     const isAdminOrOwner = await this.isAdminOrProjectOwner(
       companyId,
       task.projectId,
       tenant,
     );
-    const isCreator =
-      Boolean(tenant.membershipId) &&
-      task.createdByMembershipId === tenant.membershipId;
 
-    if (!isAdminOrOwner && !isCreator) {
+    if (!isAdminOrOwner) {
       throw new ForbiddenException(
-        'Only the task creator, project owner, company admin, or super admin can grant extensions (FAQ #2)',
+        'Only a Project Owner (Project Admin), Company Admin, or Super Admin can grant deadline extensions',
       );
     }
 

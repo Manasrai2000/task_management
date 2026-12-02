@@ -762,5 +762,81 @@ describe('Auth, JWT + Refresh Tokens, RBAC & Swagger (e2e)', () => {
       })
       .expect(200);
     expect(slackSettingsRes.body.emailDigestEnabled).toBe(true);
+
+    // 21. Manual QA Updates: Auto-generated password invite, Extension Project-Admin only, IST default, 24h Read Notification retention
+    const autoPwdMemberRes = await request(server)
+      .post(`/api/v1/companies/${acmeId}/members`)
+      .set('Authorization', `Bearer ${aliceAccess}`)
+      .send({
+        email: 'autopwd@acme.local',
+        fullName: 'Auto User',
+        designation: 'QA',
+      })
+      .expect(201);
+    expect(typeof autoPwdMemberRes.body.generatedPassword).toBe('string');
+    expect(autoPwdMemberRes.body.generatedPassword.length).toBeGreaterThanOrEqual(8);
+    expect(autoPwdMemberRes.body.user.timezone).toBe('Asia/Kolkata');
+
+    // Auto-generated employee can log in immediately with returned temporary password
+    const autoLoginRes = await request(server)
+      .post('/api/v1/auth/login')
+      .send({
+        email: 'autopwd@acme.local',
+        password: autoPwdMemberRes.body.generatedPassword,
+      })
+      .expect(200);
+    const autoAccess = autoLoginRes.body.tokens.accessToken;
+
+    // Regular project team member cannot grant deadline extensions -> 403 even if task creator
+    await request(server)
+      .post(`/api/v1/companies/${acmeId}/projects/${projectId}/members`)
+      .set('Authorization', `Bearer ${aliceAccess}`)
+      .send({ memberMembershipIds: [autoPwdMemberRes.body.id] })
+      .expect(201);
+
+    const empTaskRes = await request(server)
+      .post(`/api/v1/companies/${acmeId}/tasks`)
+      .set('Authorization', `Bearer ${autoAccess}`)
+      .send({
+        projectId,
+        title: 'Team Task No Self Extension',
+        assigneeMembershipId: autoPwdMemberRes.body.id,
+        deadline: futureTwoDays,
+      })
+      .expect(201);
+
+    await request(server)
+      .post(`/api/v1/companies/${acmeId}/tasks/${empTaskRes.body.id}/extensions`)
+      .set('Authorization', `Bearer ${autoAccess}`)
+      .send({
+        newDeadline: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
+        reason: 'Self extend attempt',
+      })
+      .expect(403);
+
+    // Read notifications older than 24h are hidden & pruned
+    prisma.notifications.push({
+      id: '11111111-1111-4111-8111-111111111111',
+      companyId: acmeId,
+      recipientMembershipId: autoPwdMemberRes.body.id,
+      type: 'TASK_ASSIGNED',
+      entityType: 'task',
+      entityId: empTaskRes.body.id,
+      title: 'Expired Read Notification',
+      body: 'Read 25h ago',
+      payload: null,
+      isRead: true,
+      readAt: new Date(Date.now() - 25 * 60 * 60 * 1000),
+      createdAt: new Date(Date.now() - 26 * 60 * 60 * 1000),
+    });
+    const notifAutoRes = await request(server)
+      .get(`/api/v1/companies/${acmeId}/notifications`)
+      .set('Authorization', `Bearer ${autoAccess}`)
+      .expect(200);
+    expect(
+      notifAutoRes.body.items.some(
+        (n: { title: string }) => n.title === 'Expired Read Notification',
+      ),
+    ).toBe(false);
   });
 });

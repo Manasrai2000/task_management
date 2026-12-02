@@ -330,20 +330,22 @@ export default function OverviewPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Active Capabilities</CardDescription>
-            <CardTitle className="text-sm">{capabilities.length}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center gap-1 text-[11px] text-muted-foreground">
-            <ShieldCheck className="size-3 text-primary" />
-            <span>Scoped to current company</span>
-          </CardContent>
-        </Card>
+        {user.isSuperAdmin && (
+          <Card>
+            <CardHeader className="pb-1">
+              <CardDescription>Active Capabilities</CardDescription>
+              <CardTitle className="text-sm">{capabilities.length}</CardTitle>
+            </CardHeader>
+            <CardContent className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <ShieldCheck className="size-3.5 text-primary" />
+              <span>Scoped to current company</span>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <div className="grid gap-3 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className={user.isSuperAdmin ? 'lg:col-span-2' : 'lg:col-span-3'}>
           <CardHeader className="border-b border-border">
             <CardTitle>My Company Memberships</CardTitle>
             <CardDescription>
@@ -399,37 +401,39 @@ export default function OverviewPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="border-b border-border">
-            <div className="flex items-center justify-between">
-              <CardTitle>Resolved Permissions</CardTitle>
-              <Link
-                href="/roles"
-                onClick={startNavigation}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
-              >
-                <KeyRound className="size-3" />
-                Matrix
-              </Link>
-            </div>
-            <CardDescription>Granted for active context</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-2.5">
-            {capabilities.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                Select an active company to inspect capabilities.
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-1">
-                {capabilities.map((cap) => (
-                  <Badge key={cap} variant="outline" className="font-mono text-[10px]">
-                    {cap}
-                  </Badge>
-                ))}
+        {user.isSuperAdmin && (
+          <Card>
+            <CardHeader className="border-b border-border">
+              <div className="flex items-center justify-between">
+                <CardTitle>Resolved Permissions</CardTitle>
+                <Link
+                  href="/roles"
+                  onClick={startNavigation}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                >
+                  <KeyRound className="size-3.5" />
+                  Matrix
+                </Link>
               </div>
-            )}
-          </CardContent>
-        </Card>
+              <CardDescription>Granted for active context</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-2.5">
+              {capabilities.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Select an active company to inspect capabilities.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1">
+                  {capabilities.map((cap) => (
+                    <Badge key={cap} variant="outline" className="font-mono text-[10px]">
+                      {cap}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

@@ -356,7 +356,7 @@ export class InMemoryPrismaService {
         passwordHash: data.passwordHash,
         fullName: data.fullName,
         avatarUrl: data.avatarUrl ?? null,
-        timezone: data.timezone ?? 'UTC',
+        timezone: data.timezone ?? 'Asia/Kolkata',
         isSuperAdmin: data.isSuperAdmin ?? false,
         status: data.status ?? RecordStatus.ACTIVE,
         lastLoginAt: data.lastLoginAt ?? null,
@@ -433,7 +433,7 @@ export class InMemoryPrismaService {
         weightDelayed: 1.0,
         minTasksForRanking: 5,
         allowProjectOwnersCreateProjects: false,
-        defaultTimezone: 'UTC',
+        defaultTimezone: 'Asia/Kolkata',
         dailySummaryHour: 8,
         slackWebhookUrl: null,
         emailDigestEnabled: false,
@@ -696,7 +696,7 @@ export class InMemoryPrismaService {
         weightDelayed: 1.0,
         minTasksForRanking: 5,
         allowProjectOwnersCreateProjects: false,
-        defaultTimezone: 'UTC',
+        defaultTimezone: 'Asia/Kolkata',
         dailySummaryHour: 8,
         slackWebhookUrl: null,
         emailDigestEnabled: false,
@@ -1440,18 +1440,70 @@ export class InMemoryPrismaService {
       where,
       take,
     }: {
-      where: { companyId: string; recipientMembershipId: string; isRead?: boolean };
+      where: {
+        companyId: string;
+        recipientMembershipId: string;
+        isRead?: boolean;
+        OR?: {
+          isRead?: boolean;
+          readAt?: { gte?: Date } | null;
+          createdAt?: { gte?: Date };
+        }[];
+      };
       take?: number;
     }) => {
       const filtered = this.notifications
-        .filter(
-          (n) =>
-            n.companyId === where.companyId &&
-            n.recipientMembershipId === where.recipientMembershipId &&
-            (where.isRead !== undefined ? n.isRead === where.isRead : true),
-        )
+        .filter((n) => {
+          if (n.companyId !== where.companyId) return false;
+          if (n.recipientMembershipId !== where.recipientMembershipId) return false;
+          if (where.isRead !== undefined && n.isRead !== where.isRead) return false;
+          if (where.OR) {
+            const ok = where.OR.some((clause) => {
+              if (clause.isRead === false && !n.isRead) return true;
+              if (clause.readAt && typeof clause.readAt === 'object' && clause.readAt.gte) {
+                return n.readAt !== null && n.readAt >= clause.readAt.gte;
+              }
+              if (clause.readAt === null && clause.createdAt?.gte) {
+                return n.readAt === null && n.createdAt >= clause.createdAt.gte;
+              }
+              return false;
+            });
+            if (!ok) return false;
+          }
+          return true;
+        })
         .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
       return take ? filtered.slice(0, take) : filtered;
+    },
+    deleteMany: async ({
+      where,
+    }: {
+      where: {
+        isRead?: boolean;
+        OR?: {
+          readAt?: { lt?: Date } | null;
+          createdAt?: { lt?: Date };
+        }[];
+      };
+    }) => {
+      const before = this.notifications.length;
+      this.notifications = this.notifications.filter((n) => {
+        if (where.isRead !== undefined && n.isRead !== where.isRead) return true;
+        if (where.OR) {
+          const expired = where.OR.some((clause) => {
+            if (clause.readAt && typeof clause.readAt === 'object' && clause.readAt.lt) {
+              return n.readAt !== null && n.readAt < clause.readAt.lt;
+            }
+            if (clause.readAt === null && clause.createdAt?.lt) {
+              return n.readAt === null && n.createdAt < clause.createdAt.lt;
+            }
+            return false;
+          });
+          return !expired;
+        }
+        return false;
+      });
+      return { count: before - this.notifications.length };
     },
     update: async ({ where, data }: { where: { id: string }; data: Partial<NotificationRow> }) => {
       const idx = this.notifications.findIndex((n) => n.id === where.id);

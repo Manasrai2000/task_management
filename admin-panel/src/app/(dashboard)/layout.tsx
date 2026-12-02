@@ -41,11 +41,13 @@ export default function DashboardLayout({
             onClick={() => setMobileNavOpen(false)}
           />
           <div className="relative z-10 flex h-full max-w-[85vw]">
-            <AppSidebar onNavigate={() => setMobileNavOpen(false)} />
+            <div className="flex h-full bg-card pt-[var(--sa-top)] pb-[var(--sa-bottom)]">
+              <AppSidebar onNavigate={() => setMobileNavOpen(false)} />
+            </div>
             <button
               type="button"
               onClick={() => setMobileNavOpen(false)}
-              className="m-2 flex size-8 shrink-0 items-center justify-center rounded-md bg-card text-foreground shadow"
+              className="m-2 mt-[calc(0.5rem+var(--sa-top))] flex size-8 shrink-0 items-center justify-center rounded-md bg-card text-foreground shadow"
               aria-label="Close menu"
             >
               <X className="size-4" />
@@ -56,12 +58,12 @@ export default function DashboardLayout({
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar onOpenMobileNav={() => setMobileNavOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-3 pb-20 md:p-[var(--ds-pad-page)] md:pb-[var(--ds-pad-page)]">
+        <main className="flex-1 overflow-y-auto p-3 pb-[calc(4.75rem+var(--sa-bottom))] md:p-[var(--ds-pad-page)] md:pb-[var(--ds-pad-page)]">
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>
       </div>
 
-      <MobileBottomNav onOpenMenu={() => setMobileNavOpen(true)} />
+      <MobileBottomNav />
     </div>
   );
 }

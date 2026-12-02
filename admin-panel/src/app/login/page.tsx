@@ -48,7 +48,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-3">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-3 pt-[var(--sa-top)] pb-[var(--sa-bottom)]">
       <Card className="w-full max-w-[330px]">
         <CardHeader className="gap-2 border-b border-border pb-3">
           <BrandLogo size="md" subtitle="Admin Console" />

@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { MailModule } from './common/mail/mail.module';
 import { CompaniesModule } from './companies/companies.module';
 import { validateEnv } from './config/env.validation';
 import { DelayReviewsModule } from './delay-reviews/delay-reviews.module';
@@ -32,6 +33,7 @@ import { TasksModule } from './tasks/tasks.module';
       },
     ]),
     PrismaModule,
+    MailModule,
     AuthModule,
     CompaniesModule,
     MembershipsModule,

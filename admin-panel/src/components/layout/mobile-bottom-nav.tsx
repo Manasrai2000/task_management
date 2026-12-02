@@ -10,7 +10,6 @@ import {
   CheckSquare,
   Globe,
   LayoutDashboard,
-  Menu,
   Settings,
   UserCheck,
 } from 'lucide-react';
@@ -25,7 +24,7 @@ interface BottomTabItem {
   badge?: number;
 }
 
-export function MobileBottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
+export function MobileBottomNav() {
   const pathname = usePathname();
   const { user } = useAuth();
   const { startNavigation } = useGlobalLoading();
@@ -64,7 +63,7 @@ export function MobileBottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card/95 pb-[var(--sa-bottom)] pl-[var(--sa-left)] pr-[var(--sa-right)] backdrop-blur-md md:hidden"
     >
       {tabs.map((tab) => {
         const Icon = tab.icon;
@@ -81,35 +80,25 @@ export function MobileBottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
               if (pathname !== tab.href) startNavigation();
             }}
             className={cn(
-              'relative flex h-13 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors',
+              'relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
               active ? 'text-primary' : 'text-muted-foreground active:text-foreground',
             )}
           >
             <div className="relative">
-              <Icon className="size-4" />
+              <Icon className="size-5" />
               {tab.badge !== undefined && tab.badge > 0 && (
-                <span className="absolute -right-2 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-[8px] font-bold text-primary-foreground">
+                <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground">
                   {tab.badge > 99 ? '99+' : tab.badge}
                 </span>
               )}
             </div>
             <span className="truncate">{tab.label}</span>
             {active && (
-              <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />
+              <span className="absolute top-0 h-0.5 w-10 rounded-full bg-primary" />
             )}
           </Link>
         );
       })}
-
-      <button
-        type="button"
-        onClick={onOpenMenu}
-        className="flex h-13 flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted-foreground active:text-foreground"
-        aria-label="Open full navigation menu"
-      >
-        <Menu className="size-4" />
-        <span>More</span>
-      </button>
     </nav>
   );
 }

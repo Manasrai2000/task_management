@@ -4,10 +4,13 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { CompanyRole, RecordStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { AuthenticatedUser } from '../common/interfaces/auth-context.interface';
+import { MailService } from '../common/mail/mail.service';
+import { generateStrongPassword } from '../common/utils/password.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMemberDto } from './dto/create-member.dto';
 import { UpdateMemberManagerDto } from './dto/update-member-manager.dto';
@@ -41,7 +44,10 @@ const memberInclude = {
 
 @Injectable()
 export class MembershipsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly mailService?: MailService,
+  ) {}
 
   async addMember(
     companyId: string,
@@ -66,23 +72,42 @@ export class MembershipsService {
 
     const email = dto.email.trim().toLowerCase();
     let user = await this.prisma.user.findUnique({ where: { email } });
+    let generatedPassword: string | undefined;
+    let emailSent = false;
 
     if (!user) {
-      if (!dto.fullName || !dto.password) {
+      if (!dto.fullName) {
         throw new BadRequestException(
-          'fullName and password are required when inviting a brand-new user',
+          'fullName is required when inviting a brand-new user',
         );
       }
-      const passwordHash = await bcrypt.hash(dto.password, 10);
+      const rawPassword = dto.password?.trim() || generateStrongPassword();
+      if (!dto.password?.trim()) {
+        generatedPassword = rawPassword;
+      }
+      const passwordHash = await bcrypt.hash(rawPassword, 10);
       user = await this.prisma.user.create({
         data: {
           email,
           fullName: dto.fullName.trim(),
           passwordHash,
-          timezone: dto.timezone ?? 'UTC',
+          timezone: dto.timezone ?? 'Asia/Kolkata',
           status: RecordStatus.ACTIVE,
         },
       });
+
+      if (this.mailService) {
+        emailSent = await this.mailService.sendWelcomeCredentials({
+          to: email,
+          fullName: user.fullName,
+          companyName: company.name,
+          roleLabel:
+            requestedRole === CompanyRole.COMPANY_ADMIN
+              ? 'Company Admin'
+              : 'Employee',
+          password: rawPassword,
+        });
+      }
     }
 
     const existingMembership = await this.prisma.companyMembership.findUnique({
@@ -93,7 +118,7 @@ export class MembershipsService {
       throw new ConflictException('User already has a membership in this company');
     }
 
-    return this.prisma.companyMembership.create({
+    const created = await this.prisma.companyMembership.create({
       data: {
         companyId,
         userId: user.id,
@@ -104,6 +129,12 @@ export class MembershipsService {
       },
       include: memberInclude,
     });
+
+    return {
+      ...created,
+      ...(generatedPassword ? { generatedPassword } : {}),
+      emailSent,
+    };
   }
 
   async listMembers(

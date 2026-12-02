@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow Manual QA & Feedback Tracker</title>
+  <style>
+    :root {
+      --primary: #0158ff;
+      --primary-hover: #0046cc;
+      --accent: #eff4ff;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --pass-bg: #ecfdf5;
+      --pass-ink: #047857;
+      --pass-bd: #a7f3d0;
+      --fail-bg: #fef2f2;
+      --fail-ink: #b91c1c;
+      --fail-bd: #fecaca;
+      --blk-bg: #fffbeb;
+      --blk-ink: #b45309;
+      --blk-bd: #fde68a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+    .sub { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+    button:hover { background: #f1f5f9; }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger { color: var(--fail-ink); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .field input, .field select {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 13px;
+      background: #fff;
+    }
+    .creds {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      align-items: center;
+    }
+    .cred-chip {
+      background: var(--accent);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 20px; font-weight: 700; margin-top: 2px; }
+    .progress-wrap {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 14px;
+    }
+    .prog-pass { background: #10b981; transition: width 0.2s; }
+    .prog-fail { background: #ef4444; transition: width 0.2s; }
+    .prog-blk { background: #f59e0b; transition: width 0.2s; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tab {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .filters input {
+      flex: 1;
+      min-width: 220px;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font: inherit;
+    }
+    .filters select {
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font: inherit;
+      background: #fff;
+    }
+    .tc-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .tc-card.status-pass { border-left: 4px solid #10b981; }
+    .tc-card.status-fail { border-left: 4px solid #ef4444; }
+    .tc-card.status-blocked { border-left: 4px solid #f59e0b; }
+    .tc-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .tc-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tc-check {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .tc-id {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .tc-role {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--accent);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .tc-route {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .status-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+    .pill {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 11px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+    }
+    .pill.active-pending { background: #f1f5f9; border-color: #94a3b8; font-weight: 700; }
+    .pill.active-pass { background: var(--pass-bg); border-color: var(--pass-bd); color: var(--pass-ink); }
+    .pill.active-fail { background: var(--fail-bg); border-color: var(--fail-bd); color: var(--fail-ink); }
+    .pill.active-blocked { background: var(--blk-bg); border-color: var(--blk-bd); color: var(--blk-ink); }
+    .tc-body {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .tc-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .tc-box h4 {
+      margin: 0 0 6px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    .tc-box ul { margin: 0; padding-left: 16px; }
+    .tc-box li { margin-bottom: 3px; }
+    textarea {
+      width: 100%;
+      min-height: 54px;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 12.5px;
+      resize: vertical;
+    }
+    textarea:focus { outline: 2px solid #bfd4ff; border-color: var(--primary); }
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">TF</div>
+        <div>
+          <h1>TaskFlow Manual QA &amp; Role Feedback Tracker</h1>
+          <p class="sub">Interactive checklist auto-saved locally — test all roles, log feedback, and export Markdown reports into <code>testng/</code>.</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" onclick="downloadMarkdown()">⬇ Export Markdown Report</button>
+        <button onclick="copyMarkdown()">📋 Copy Markdown</button>
+        <button onclick="downloadJson()">{} Export JSON</button>
+        <button class="danger" onclick="resetAll()">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="meta-grid">
+        <div class="field">
+          <label>Tester Name</label>
+          <input id="metaTester" placeholder="Manas Rai" oninput="saveMeta()" />
+        </div>
+        <div class="field">
+          <label>Build / Device</label>
+          <input id="metaDevice" placeholder="TaskFlow-live.apk (Android) / Web Chrome" oninput="saveMeta()" />
+        </div>
+        <div class="field">
+          <label>API Base URL</label>
+          <input id="metaApi" value="https://task-api.manasrai.tech/api/v1" oninput="saveMeta()" />
+        </div>
+      </div>
+      <div class="creds">
+        <strong>Quick Copy Logins (Password: <code>Password@123</code>):</strong>
+        <button class="cred-chip" onclick="copyText('superadmin@platform.local')">superadmin@platform.local</button>
+        <button class="cred-chip" onclick="copyText('admin@acme.local')">admin@acme.local</button>
+        <button class="cred-chip" onclick="copyText('manager@acme.local')">manager@acme.local</button>
+        <button class="cred-chip" onclick="copyText('employee@acme.local')">employee@acme.local</button>
+        <button class="cred-chip" onclick="copyText('Password@123')">Copy Password@123</button>
+      </div>
+    </div>
+
+    <div class="stats" id="statsGrid"></div>
+    <div class="progress-wrap" id="progressBar"></div>
+
+    <div class="tabs" id="roleTabs"></div>
+
+    <div class="filters">
+      <input id="searchInput" placeholder="Search test ID, screen, step, or feedback..." oninput="renderList()" />
+      <select id="statusFilter" onchange="renderList()">
+        <option value="all">All Statuses</option>
+        <option value="pending">Pending Only</option>
+        <option value="pass">Passed Only</option>
+        <option value="fail">Failed Only</option>
+        <option value="blocked">Blocked Only</option>
+        <option value="feedback">Has Feedback</option>
+      </select>
+    </div>
+
+    <div id="testList"></div>
+  </div>
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    const ROLES = [
+      { id: 'all', label: 'All Roles' },
+      { id: 'SA', label: '01 Super Admin' },
+      { id: 'CA', label: '02 Company Admin' },
+      { id: 'PM', label: '03 Project Owner / Manager' },
+      { id: 'EM', label: '04 Employee' },
+      { id: 'MB', label: '05 Mobile APK, PWA & Security' },
+    ];
+
+    const CASES = [
+      // 01 Super Admin
+      {
+        id: 'SA-01', role: 'SA', title: 'Login & Cross-Company Platform Overview', route: '/login -> /',
+        steps: [
+          'Sign in with superadmin@platform.local / Password@123.',
+          'Check Platform Summary cards (Companies, Users, Projects, Tasks, Delayed/Blocked).',
+          'Inspect clickable Tenant Health Matrix rows (Acme Corp, Globex Inc).'
+        ],
+        expected: 'Overview loads cleanly with cross-company metrics and tenant rows.'
+      },
+      {
+        id: 'SA-02', role: 'SA', title: 'Seamless Company Switcher', route: 'TopBar / Drawer',
+        steps: [
+          'Switch active company Acme Corp -> Globex Inc -> Acme Corp from TopBar & Mobile Drawer.',
+          'Switch via clicking a company row on Tenant Health Matrix.'
+        ],
+        expected: 'Context switches without re-login; Projects/Members/Tasks update immediately.'
+      },
+      {
+        id: 'SA-03', role: 'SA', title: 'Companies CRUD & Assign Admin', route: '/companies',
+        steps: [
+          'Create a test company ("Test Studio"), edit its name, and assign a Company Admin.',
+          'Toggle company ACTIVE <-> INACTIVE.'
+        ],
+        expected: 'Company persists cleanly and assigned admin gains access.'
+      },
+      {
+        id: 'SA-04', role: 'SA', title: 'Global Users Governance', route: '/users',
+        steps: [
+          'Search Charlie Employee and inspect multi-company badges on Alice Admin.',
+          'Deactivate a user -> verify login rejected -> reactivate -> verify login restored.',
+          'Verify self-row has no self-revoke or self-deactivate control.'
+        ],
+        expected: 'Global status changes take effect immediately across tenants.'
+      },
+      {
+        id: 'SA-05', role: 'SA', title: 'Super Admin Cross-Tenant Override', route: '/members, /analytics, /company-settings',
+        steps: [
+          'With Acme Corp selected, promote/demote a member role on /members.',
+          'Load /analytics and save settings on /company-settings.'
+        ],
+        expected: 'Super Admin override succeeds across company-admin routes without 403.'
+      },
+
+      // 02 Company Admin
+      {
+        id: 'CA-01', role: 'CA', title: 'Multi-Company Switcher & Isolation', route: '/ -> Switcher',
+        steps: [
+          'Log in as admin@acme.local / Password@123.',
+          'Confirm Companies & Global Users links are hidden in sidebar.',
+          'Switch between Acme Corp and Globex Inc.'
+        ],
+        expected: 'Acme projects (Platform Launch) never appear under Globex Inc.'
+      },
+      {
+        id: 'CA-02', role: 'CA', title: 'Members Onboarding & Manager Hierarchy', route: '/members',
+        steps: [
+          'Add a test member with designation + reporting manager (Bob Manager).',
+          'Change a member reporting manager; confirm self-manager is disallowed.',
+          'Deactivate and reactivate test member.'
+        ],
+        expected: 'Membership list updates cleanly and deactivation revokes access.'
+      },
+      {
+        id: 'CA-03', role: 'CA', title: 'Organizational Mind Map', route: '/org-map',
+        steps: [
+          'Switch Top-Down vs Left-Right layout.',
+          'Test Zoom In/Out/Reset, Collapse/Expand, Search, and Inspector drawer/panel.'
+        ],
+        expected: 'Reporting tree (Alice Admin -> Bob Manager -> Charlie) renders clearly.'
+      },
+      {
+        id: 'CA-04', role: 'CA', title: 'Company Rules, Scoring & Slack/Email Integrations', route: '/company-settings',
+        steps: [
+          'Edit Early Threshold, Weights, Min Tasks for Ranking, Daily Summary Hour.',
+          'Check live formula preview and toggle Allow Project Owners Create Projects.',
+          'Enter optional Slack Webhook URL + enable Email Digest toggle and Save.'
+        ],
+        expected: 'Rules & integration flags persist cleanly across reloads.'
+      },
+      {
+        id: 'CA-05', role: 'CA', title: 'Projects & Multiple Owners', route: '/projects',
+        steps: [
+          'Create a project assigning both Alice Admin and Bob Manager as owners + Charlie as member.',
+          'Edit dates/status and verify roster cannot have 0 owners.'
+        ],
+        expected: 'Multiple Project Owners show; clicking a Project opens its Project Tasks + Analytics modal cleanly.'
+      },
+      {
+        id: 'CA-06', role: 'CA', title: 'Analytics, Leaderboard, CSV Export & Print/PDF', route: '/analytics',
+        steps: [
+          'Check Leaderboard, Performance %, Overdue Pending + View Tasks drilldown.',
+          'Apply Project & Date Range filters.',
+          'Click Export CSV and verify downloaded file; click Print / PDF.'
+        ],
+        expected: 'Metrics use originalDeadline accurately; CSV downloads cleanly.'
+      },
+      {
+        id: 'CA-07', role: 'CA', title: 'Delay Review Fallback Queue & Daily Summary', route: '/delay-reviews, /notifications',
+        steps: [
+          'Toggle My/Fallback Queue vs All Company on /delay-reviews and acknowledge a delay.',
+          'Click Send Daily Summary on /notifications.'
+        ],
+        expected: 'Delay review moves to ACKNOWLEDGED and digest notification is sent.'
+      },
+
+      // 03 Project Owner / Manager
+      {
+        id: 'PM-01', role: 'PM', title: 'Manager Scope & Project Owner Controls', route: '/projects',
+        steps: [
+          'Log in as manager@acme.local / Password@123.',
+          'Confirm admin-only pages (Companies, Global Users, Analytics, Company Rules) are hidden.',
+          'Manage members on Platform Launch as Project Owner.'
+        ],
+        expected: 'Bob has Project Owner powers on owned projects without Company Admin leaks.'
+      },
+      {
+        id: 'PM-02', role: 'PM', title: 'Tasks, Sub-tasks & Deadline Rule', route: '/tasks',
+        steps: [
+          'Create task assigned to Charlie; add a sub-task.',
+          'Try sub-task deadline > parent deadline (expect rejection), then save valid deadline.',
+          'Try completing parent before sub-task completes.'
+        ],
+        expected: 'Enforces sub-task <= parent deadline and blocks premature parent completion.'
+      },
+      {
+        id: 'PM-03', role: 'PM', title: 'Grant Deadline Extension (Immutable History)', route: '/tasks',
+        steps: [
+          'Extend deadline on a delayed/active task with a reason.',
+          'Inspect Original Deadline vs Current Deadline and Delayed badge.'
+        ],
+        expected: 'Current Deadline updates on Calendar while Original Deadline & wasDelayed stay intact.'
+      },
+      {
+        id: 'PM-04', role: 'PM', title: 'Task Dependency DAG & Cycle Detection', route: '/tasks',
+        steps: [
+          'Link Task A as prerequisite of Task B under Dependencies.',
+          'Try linking Task B as prerequisite of Task A (cycle).',
+          'Try completing Task B before Task A.'
+        ],
+        expected: 'Cycle is rejected (400); Task B cannot complete until Task A completes.'
+      },
+      {
+        id: 'PM-05', role: 'PM', title: 'Recurring Tasks & Reusable Templates', route: '/tasks -> Templates',
+        steps: [
+          'Open Templates modal, create a WEEKLY template (+3d due), and click Spawn.',
+          'Delete test template afterwards.'
+        ],
+        expected: 'Spawns live task immediately with project/offset settings.'
+      },
+      {
+        id: 'PM-06', role: 'PM', title: 'Resolve Blocker & Acknowledge Report Delay', route: '/my-work, /delay-reviews',
+        steps: [
+          'Check Blocking Others on /my-work and click Resolve on Configure Production Push Certificates.',
+          'Open /delay-reviews and acknowledge Charlie delay reason with a comment.'
+        ],
+        expected: 'Clears Blocked flag and notifies Charlie of resolution/acknowledgement.'
+      },
+
+      // 04 Employee
+      {
+        id: 'EM-01', role: 'EM', title: 'My Work Personal Dashboard', route: '/my-work',
+        steps: [
+          'Log in as employee@acme.local / Password@123.',
+          'Inspect KPI cards, Overdue banner, My Blocked Tasks, Upcoming buckets (Today/Week/Later), filters.'
+        ],
+        expected: 'Displays personal tasks in Asia/Kolkata timezone with accurate buckets.'
+      },
+      {
+        id: 'EM-02', role: 'EM', title: 'Calendar & External iCal Feed', route: '/calendar',
+        steps: [
+          'Switch Month, Week, and Day views; click task modal actions.',
+          'Open iCal Feed dialog -> Copy live URL & Download .ics file.'
+        ],
+        expected: 'Live signed .ics feed outputs valid BEGIN:VCALENDAR events.'
+      },
+      {
+        id: 'EM-03', role: 'EM', title: 'Notes, Comments, Attachments & Completion', route: '/tasks',
+        steps: [
+          'Update Notes + post Comment on an assigned task.',
+          'Attach a test file/link under Attachments and delete a test attachment.',
+          'Complete sub-task then complete parent task.'
+        ],
+        expected: 'All updates persist and notify relevant creator/assignee.'
+      },
+      {
+        id: 'EM-04', role: 'EM', title: 'Flag Blocker & Submit Delay Reason', route: '/tasks',
+        steps: [
+          'Try submitting Block without teammate or reason (validation check).',
+          'Block a task citing Bob Manager + reason.',
+          'Submit a Delay Reason on an overdue task.'
+        ],
+        expected: 'Task shows Blocked badge and delay reason routes to Bob Manager.'
+      },
+      {
+        id: 'EM-05', role: 'EM', title: 'Notification Bell, Inbox & Account Settings', route: '/notifications, /settings',
+        steps: [
+          'Inspect Bell unread badge, click Mark All Read, open /notifications.',
+          'Verify /settings profile timezone and Change Password validation.'
+        ],
+        expected: 'Read state updates cleanly across TopBar Bell and Mobile Alerts tab.'
+      },
+      {
+        id: 'EM-06', role: 'EM', title: 'Employee RBAC Guard Checks', route: '/companies, /users, /analytics, /company-settings',
+        steps: [
+          'Confirm restricted items are hidden in sidebar.',
+          'Manually navigate to admin routes and view /roles matrix.'
+        ],
+        expected: 'Permissions Matrix & Resolved Permissions are visible ONLY to Super Admin (blocked for non-Super Admin).'
+      },
+
+      // 05 Mobile APK, PWA & Security
+      {
+        id: 'MB-01', role: 'MB', title: 'Android APK Install, Adaptive App Icon & Splash', route: 'TaskFlow-live.apk',
+        steps: [
+          'Install mobile-app/builds/TaskFlow-live.apk on Android phone/emulator.',
+          'Check Home Screen / App Drawer adaptive icon (circle/squircle masks) and cold-boot splash.'
+        ],
+        expected: 'Shows white 3x3 TaskFlow logo on edge-to-edge #0158ff icon (NOT Capacitor icon).'
+      },
+      {
+        id: 'MB-02', role: 'MB', title: 'Top & Bottom Safe Area Insets', route: 'Android / iOS Viewport',
+        steps: [
+          'Check /login, TopBar, MobileBottomNav, Mobile Drawer + Close button, and scroll bottom.',
+          'Verify notch / camera punch-hole & bottom gesture pill clearance, plus Sonner toast offset.'
+        ],
+        expected: 'Zero UI overlap with status bar, notch, or system gesture bar.'
+      },
+      {
+        id: 'MB-03', role: 'MB', title: 'Comfortable Default Design System UI Scale', route: 'Global + /design-system',
+        steps: [
+          'Fresh launch app without changing settings.',
+          'Verify readable 15px base text, crisp bumped icons, 36px buttons, 38px inputs, and 54px topbar match Comfortable preset.'
+        ],
+        expected: 'Comfortable preset is active by default across desktop and mobile.'
+      },
+      {
+        id: 'MB-04', role: 'MB', title: 'Mobile Navigation (4 Tabs), Calendar Agenda & Back Button', route: 'Mobile Shell',
+        steps: [
+          'Use 4-tab bottom nav (My Work, Tasks, Calendar, Alerts) without More button; open full menu from top.',
+          'Check mobile Month dot-grid + Selected Day Agenda on /calendar and task cards on /tasks.',
+          'Press Android hardware back button on sub-pages.'
+        ],
+        expected: 'Zero horizontal overflow; Android back button navigates history cleanly.'
+      },
+      {
+        id: 'MB-05', role: 'MB', title: 'PWA Installability & Live HTTPS Auth Persistence', route: '/settings + Live API',
+        steps: [
+          'Test Add to Home Screen / Install Mobile App in mobile browser.',
+          'Confirm requests hit https://task-api.manasrai.tech/api/v1; force close & reopen app.'
+        ],
+        expected: 'Session persists across restarts via JWT + refresh rotation.'
+      },
+      {
+        id: 'MB-06', role: 'MB', title: 'Security, Rate Limit & Negative Edge Cases', route: 'Cross-Tenant / Auth',
+        steps: [
+          'Verify invalid password shows crisp error banner.',
+          'Verify Sign out all devices invalidates session.',
+          'Verify incomplete sub-task/dependency & cycle errors toast cleanly.'
+        ],
+        expected: 'No silent failures, no leaked tenant data, clean error UX.'
+      }
+    ];
+
+    const KEY = 'taskflow_manual_qa_v1';
+    let state = loadState();
+    let activeRole = 'all';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return { meta: { tester: '', device: 'TaskFlow-live.apk', api: 'https://task-api.manasrai.tech/api/v1' }, results: {} };
+    }
+
+    function saveState() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    }
+
+    function saveMeta() {
+      state.meta = {
+        tester: document.getElementById('metaTester').value,
+        device: document.getElementById('metaDevice').value,
+        api: document.getElementById('metaApi').value,
+      };
+      saveState();
+    }
+
+    function getCaseState(id) {
+      return state.results[id] || { status: 'pending', checked: false, feedback: '' };
+    }
+
+    function setCaseStatus(id, status) {
+      const cur = getCaseState(id);
+      cur.status = status;
+      cur.checked = status !== 'pending';
+      state.results[id] = cur;
+      saveState();
+      renderAll();
+    }
+
+    function toggleCheck(id) {
+      const cur = getCaseState(id);
+      cur.checked = !cur.checked;
+      if (cur.checked && cur.status === 'pending') cur.status = 'pass';
+      if (!cur.checked && cur.status === 'pass') cur.status = 'pending';
+      state.results[id] = cur;
+      saveState();
+      renderAll();
+    }
+
+    function setFeedback(id, val) {
+      const cur = getCaseState(id);
+      cur.feedback = val;
+      state.results[id] = cur;
+      saveState();
+      updateStatsOnly();
+    }
+
+    function copyText(txt) {
+      navigator.clipboard?.writeText(txt);
+      showToast('Copied: ' + txt);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__tTimer);
+      window.__tTimer = setTimeout(() => el.classList.remove('show'), 2000);
+    }
+
+    function updateStatsOnly() {
+      const scoped = activeRole === 'all' ? CASES : CASES.filter(c => c.role === activeRole);
+      let pass = 0, fail = 0, blocked = 0, pending = 0;
+      scoped.forEach(c => {
+        const s = getCaseState(c.id).status;
+        if (s === 'pass') pass++;
+        else if (s === 'fail') fail++;
+        else if (s === 'blocked') blocked++;
+        else pending++;
+      });
+      const total = scoped.length || 1;
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat"><div class="stat-label">Total Cases</div><div class="stat-val">${scoped.length}</div></div>
+        <div class="stat"><div class="stat-label">Passed</div><div class="stat-val" style="color:#047857">${pass}</div></div>
+        <div class="stat"><div class="stat-label">Failed</div><div class="stat-val" style="color:#b91c1c">${fail}</div></div>
+        <div class="stat"><div class="stat-label">Blocked</div><div class="stat-val" style="color:#b45309">${blocked}</div></div>
+        <div class="stat"><div class="stat-label">Pending</div><div class="stat-val" style="color:#64748b">${pending}</div></div>
+      `;
+      document.getElementById('progressBar').innerHTML = `
+        <div class="prog-pass" style="width:${(pass / total) * 100}%"></div>
+        <div class="prog-fail" style="width:${(fail / total) * 100}%"></div>
+        <div class="prog-blk" style="width:${(blocked / total) * 100}%"></div>
+      `;
+    }
+
+    function renderTabs() {
+      document.getElementById('roleTabs').innerHTML = ROLES.map(r => {
+        const list = r.id === 'all' ? CASES : CASES.filter(c => c.role === r.id);
+        const done = list.filter(c => getCaseState(c.id).status !== 'pending').length;
+        return `<button class="tab ${activeRole === r.id ? 'active' : ''}" onclick="activeRole='${r.id}';renderAll()">${r.label} (${done}/${list.length})</button>`;
+      }).join('');
+    }
+
+    function renderList() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const sf = document.getElementById('statusFilter').value;
+      const filtered = CASES.filter(c => {
+        if (activeRole !== 'all' && c.role !== activeRole) return false;
+        const st = getCaseState(c.id);
+        if (sf === 'feedback' && !st.feedback.trim()) return false;
+        if (['pending', 'pass', 'fail', 'blocked'].includes(sf) && st.status !== sf) return false;
+        if (q) {
+          const hay = [c.id, c.title, c.route, c.expected, ...c.steps, st.feedback].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const listEl = document.getElementById('testList');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="card" style="text-align:center;color:#64748b">No test cases match current filters.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => {
+        const st = getCaseState(c.id);
+        const roleLabel = ROLES.find(r => r.id === c.role)?.label || c.role;
+        return `
+          <div class="tc-card status-${st.status}">
+            <div class="tc-head">
+              <div class="tc-title-row">
+                <input type="checkbox" class="tc-check" ${st.checked ? 'checked' : ''} onchange="toggleCheck('${c.id}')" />
+                <span class="tc-id">${c.id}</span>
+                <span class="tc-role">${roleLabel}</span>
+                <strong>${c.title}</strong>
+                <span class="tc-route">${c.route}</span>
+              </div>
+              <div class="status-pills">
+                ${['pending', 'pass', 'fail', 'blocked'].map(opt => `
+                  <button class="pill ${st.status === opt ? 'active-' + opt : ''}" onclick="setCaseStatus('${c.id}','${opt}')">
+                    ${opt.toUpperCase()}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="tc-body">
+              <div class="tc-box">
+                <h4>Steps</h4>
+                <ul>${c.steps.map(s => `<li>${s}</li>`).join('')}</ul>
+              </div>
+              <div class="tc-box">
+                <h4>Expected Result</h4>
+                <p style="margin:0">${c.expected}</p>
+              </div>
+            </div>
+            <textarea placeholder="Tester feedback / bug details / screenshots note for ${c.id}..." oninput="setFeedback('${c.id}', this.value)">${st.feedback.replace(/</g, '&lt;')}</textarea>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buildMarkdownReport() {
+      const m = state.meta || {};
+      const lines = [
+        '# TaskFlow Manual QA & Feedback Report',
+        '',
+        `- **Tester:** ${m.tester || 'Unassigned'}`,
+        `- **Build / Device:** ${m.device || 'N/A'}`,
+        `- **API Base URL:** ${m.api || 'N/A'}`,
+        `- **Generated:** ${new Date().toISOString()}`,
+        '',
+      ];
+      ROLES.filter(r => r.id !== 'all').forEach(r => {
+        lines.push(`## ${r.label}`, '');
+        CASES.filter(c => c.role === r.id).forEach(c => {
+          const st = getCaseState(c.id);
+          const mark = st.status === 'pass' ? 'x' : ' ';
+          lines.push(`- [${mark}] **${c.id} — ${c.title}** (\`${c.route}\`) — **Status:** \`${st.status.toUpperCase()}\``);
+          if (st.feedback.trim()) {
+            lines.push(`  - **Feedback:** ${st.feedback.trim().replace(/\n/g, ' ')}`);
+          }
+        });
+        lines.push('');
+      });
+      return lines.join('\n');
+    }
+
+    function downloadMarkdown() {
+      const md = buildMarkdownReport();
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'FEEDBACK_REPORT.md';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded FEEDBACK_REPORT.md');
+    }
+
+    function copyMarkdown() {
+      copyText(buildMarkdownReport());
+    }
+
+    function downloadJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'testng-results.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported testng-results.json');
+    }
+
+    function resetAll() {
+      if (!confirm('Reset all test statuses and feedback?')) return;
+      state.results = {};
+      saveState();
+      renderAll();
+      showToast('Reset complete');
+    }
+
+    function renderAll() {
+      document.getElementById('metaTester').value = state.meta?.tester || '';
+      document.getElementById('metaDevice').value = state.meta?.device || '';
+      document.getElementById('metaApi').value = state.meta?.api || 'https://task-api.manasrai.tech/api/v1';
+      updateStatsOnly();
+      renderTabs();
+      renderList();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>

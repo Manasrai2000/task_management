@@ -270,12 +270,12 @@ export class MeService {
   }
 
   private resolveTimezone(tz?: string): string {
-    const candidate = tz?.trim() || 'UTC';
+    const candidate = tz?.trim() || 'Asia/Kolkata';
     try {
       Intl.DateTimeFormat('en-US', { timeZone: candidate });
       return candidate;
     } catch {
-      return 'UTC';
+      return 'Asia/Kolkata';
     }
   }
 

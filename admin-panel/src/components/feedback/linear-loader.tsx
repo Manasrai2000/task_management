@@ -16,7 +16,7 @@ export function LinearLoader({ active = true, className }: LinearLoaderProps) {
       aria-label="Loading"
       aria-busy="true"
       className={cn(
-        'pointer-events-none fixed inset-x-0 top-0 z-50 h-[var(--ds-h-loader)] w-full overflow-hidden bg-primary/15',
+        'pointer-events-none fixed inset-x-0 top-[var(--sa-top)] z-50 h-[var(--ds-h-loader)] w-full overflow-hidden bg-primary/15',
         className,
       )}
     >

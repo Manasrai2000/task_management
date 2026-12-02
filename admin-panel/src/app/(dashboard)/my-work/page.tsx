@@ -78,7 +78,7 @@ export default function MyWorkPage() {
     () =>
       user?.timezone ||
       Intl.DateTimeFormat().resolvedOptions().timeZone ||
-      'UTC',
+      'Asia/Kolkata',
     [user?.timezone],
   );
 

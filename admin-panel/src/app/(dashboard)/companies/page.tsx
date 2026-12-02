@@ -146,16 +146,28 @@ export default function CompaniesPage() {
     if (!adminTarget) return;
     setSavingAdmin(true);
     try {
-      await apiRequest(`/companies/${adminTarget.id}/admins`, {
+      const res = await apiRequest<{
+        generatedPassword?: string;
+        emailSent?: boolean;
+      }>(`/companies/${adminTarget.id}/admins`, {
         method: 'POST',
         body: JSON.stringify({
           email: adminEmail,
           ...(adminName.trim() ? { fullName: adminName.trim() } : {}),
-          ...(adminPassword ? { password: adminPassword } : {}),
+          ...(adminPassword.trim() ? { password: adminPassword.trim() } : {}),
           ...(adminDesignation.trim() ? { designation: adminDesignation.trim() } : {}),
         }),
       });
-      toast.success(`Company Admin assigned to ${adminTarget.name}`);
+      if (res.generatedPassword) {
+        toast.success(
+          res.emailSent
+            ? `Admin assigned & credentials emailed (${res.generatedPassword})`
+            : `Admin created! Auto-generated password: ${res.generatedPassword}`,
+          { duration: 9000 },
+        );
+      } else {
+        toast.success(`Company Admin assigned to ${adminTarget.name}`);
+      }
       setAdminTarget(null);
       setAdminEmail('');
       setAdminName('');
@@ -412,10 +424,10 @@ export default function CompaniesPage() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="admin-password">Initial Password (if new user)</Label>
+              <Label htmlFor="admin-password">Password (auto-generated if blank)</Label>
               <PasswordInput
                 id="admin-password"
-                placeholder="Min 8 characters"
+                placeholder="Leave blank to auto-generate & email"
                 value={adminPassword}
                 onChange={(e) => setAdminPassword(e.target.value)}
               />

@@ -27,8 +27,8 @@ import { useAuth } from '@/providers/auth-provider';
 import { CompanySettings } from '@/types/api';
 
 const COMMON_TIMEZONES = [
-  'UTC',
   'Asia/Kolkata',
+  'UTC',
   'America/New_York',
   'America/Los_Angeles',
   'Europe/London',
@@ -53,7 +53,7 @@ export default function CompanySettingsPage() {
   const [minTasksForRanking, setMinTasksForRanking] = React.useState('5');
   const [allowProjectOwnersCreateProjects, setAllowProjectOwnersCreateProjects] =
     React.useState(false);
-  const [defaultTimezone, setDefaultTimezone] = React.useState('UTC');
+  const [defaultTimezone, setDefaultTimezone] = React.useState('Asia/Kolkata');
   const [dailySummaryHour, setDailySummaryHour] = React.useState('8');
   const [slackWebhookUrl, setSlackWebhookUrl] = React.useState('');
   const [emailDigestEnabled, setEmailDigestEnabled] = React.useState(false);

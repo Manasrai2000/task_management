@@ -18,14 +18,15 @@ export class CreateMemberDto {
 
   @ApiPropertyOptional({
     example: 'Password@123',
-    description: 'Initial password when creating a new user account',
+    description:
+      'Optional initial password when creating a new user account (auto-generated & emailed if omitted)',
   })
   @IsOptional()
   @IsString()
   @MinLength(8)
   password?: string;
 
-  @ApiPropertyOptional({ example: 'Asia/Kolkata', default: 'UTC' })
+  @ApiPropertyOptional({ example: 'Asia/Kolkata', default: 'Asia/Kolkata' })
   @IsOptional()
   @IsString()
   timezone?: string;

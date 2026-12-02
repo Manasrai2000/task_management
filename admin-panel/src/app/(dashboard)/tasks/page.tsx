@@ -116,6 +116,12 @@ export default function TasksPage() {
   // Filters
   const [search, setSearch] = React.useState('');
   const [projectFilter, setProjectFilter] = React.useState<string>(ALL_VALUE);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const pid = new URLSearchParams(window.location.search).get('projectId');
+    if (pid) setProjectFilter(pid);
+  }, []);
   const [statusFilter, setStatusFilter] = React.useState<string>(ALL_VALUE);
   const [assigneeFilter, setAssigneeFilter] = React.useState<string>(ALL_VALUE);
   const [blockedOnly, setBlockedOnly] = React.useState(false);
@@ -1307,34 +1313,51 @@ export default function TasksPage() {
                   </div>
                 )}
 
-                {/* Extend Deadline & Flag Blocked */}
-                {activeTask.status !== 'COMPLETED' && (
-                  <div className="grid gap-3 border-t border-border pt-2.5 sm:grid-cols-2">
-                    <form onSubmit={handleExtendDeadline} className="space-y-1.5">
-                      <Label className="flex items-center gap-1">
-                        <CalendarClock className="size-3 text-primary" />
-                        Grant Deadline Extension
-                      </Label>
-                      <Input
-                        type="datetime-local"
-                        required
-                        value={extendDeadlineVal}
-                        onChange={(e) => setExtendDeadlineVal(e.target.value)}
-                      />
-                      <div className="flex gap-1.5">
-                        <Input
-                          placeholder="Reason (optional)"
-                          value={extendReason}
-                          onChange={(e) => setExtendReason(e.target.value)}
-                        />
-                        <Button type="submit" size="sm" variant="outline">
-                          Extend
-                        </Button>
-                      </div>
-                    </form>
+                {/* Extend Deadline (Project Admin Only) & Flag Blocked */}
+                {activeTask.status !== 'COMPLETED' && (() => {
+                  const activeProj = projects.find((p) => p.id === activeTask.projectId);
+                  const canGrantExtension =
+                    Boolean(user?.isSuperAdmin) ||
+                    user?.activeCompany?.role === 'COMPANY_ADMIN' ||
+                    Boolean(
+                      activeProj?.owners.some(
+                        (o) => o.membershipId === user?.activeCompany?.membershipId,
+                      ),
+                    );
+                  return (
+                    <div
+                      className={cn(
+                        'grid gap-3 border-t border-border pt-2.5',
+                        canGrantExtension && !activeTask.isBlocked && 'sm:grid-cols-2',
+                      )}
+                    >
+                      {canGrantExtension && (
+                        <form onSubmit={handleExtendDeadline} className="space-y-1.5">
+                          <Label className="flex items-center gap-1">
+                            <CalendarClock className="size-3.5 text-primary" />
+                            Grant Deadline Extension
+                          </Label>
+                          <Input
+                            type="datetime-local"
+                            required
+                            value={extendDeadlineVal}
+                            onChange={(e) => setExtendDeadlineVal(e.target.value)}
+                          />
+                          <div className="flex gap-1.5">
+                            <Input
+                              placeholder="Reason (optional)"
+                              value={extendReason}
+                              onChange={(e) => setExtendReason(e.target.value)}
+                            />
+                            <Button type="submit" size="sm" variant="outline">
+                              Extend
+                            </Button>
+                          </div>
+                        </form>
+                      )}
 
-                    {!activeTask.isBlocked && (
-                      <form onSubmit={handleBlockTask} className="space-y-1.5">
+                      {!activeTask.isBlocked && (
+                        <form onSubmit={handleBlockTask} className="space-y-1.5">
                         <Label className="flex items-center gap-1">
                           <OctagonAlert className="size-3 text-amber-600" />
                           Mark as Blocked
@@ -1364,8 +1387,9 @@ export default function TasksPage() {
                         </div>
                       </form>
                     )}
-                  </div>
-                )}
+                    </div>
+                  );
+                })()}
 
                 {/* Extension & Block History */}
                 {((activeTask.extensions?.length ?? 0) > 0 ||

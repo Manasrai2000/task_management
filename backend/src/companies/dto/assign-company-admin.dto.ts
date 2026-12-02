@@ -21,7 +21,8 @@ export class AssignCompanyAdminDto {
 
   @ApiPropertyOptional({
     example: 'Password@123',
-    description: 'Initial password when creating a new user account',
+    description:
+      'Optional initial password when creating a new user account (auto-generated & emailed if omitted)',
   })
   @IsOptional()
   @IsString()

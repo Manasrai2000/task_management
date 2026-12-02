@@ -1,9 +1,13 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import {
+  BarChart3,
   CalendarDays,
+  CheckSquare,
   Crown,
+  ExternalLink,
   FolderKanban,
   Pencil,
   Plus,
@@ -44,8 +48,10 @@ import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/providers/auth-provider';
 import {
   CompanyMembershipItem,
+  EmployeePerformanceResponse,
   Project,
   ProjectStatus,
+  TaskDashboardResponse,
 } from '@/types/api';
 
 function toDateInputValue(iso?: string | null): string {
@@ -99,6 +105,41 @@ export default function ProjectsPage() {
   const [teamTarget, setTeamTarget] = React.useState<Project | null>(null);
   const [teamOwnerIds, setTeamOwnerIds] = React.useState<string[]>([]);
   const [teamMemberIds, setTeamMemberIds] = React.useState<string[]>([]);
+
+  // Project Detail (Tasks + Analytics) Dialog
+  const [detailProject, setDetailProject] = React.useState<Project | null>(null);
+  const [detailLoading, setDetailLoading] = React.useState(false);
+  const [projectTasks, setProjectTasks] = React.useState<TaskDashboardResponse | null>(
+    null,
+  );
+  const [projectPerf, setProjectPerf] =
+    React.useState<EmployeePerformanceResponse | null>(null);
+
+  async function openProjectDetail(project: Project) {
+    if (!companyId) return;
+    setDetailProject(project);
+    setDetailLoading(true);
+    setProjectTasks(null);
+    setProjectPerf(null);
+    try {
+      const [tasksRes, perfRes] = await Promise.all([
+        apiRequest<TaskDashboardResponse>(
+          `/companies/${companyId}/tasks/dashboard?projectId=${project.id}&includeSubtasks=true`,
+        ),
+        isAdminOrSuper
+          ? apiRequest<EmployeePerformanceResponse>(
+              `/companies/${companyId}/analytics/performance?projectId=${project.id}`,
+            ).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      setProjectTasks(tasksRes);
+      setProjectPerf(perfRes);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to load project workspace');
+    } finally {
+      setDetailLoading(false);
+    }
+  }
 
   const loadData = React.useCallback(async () => {
     if (!companyId) {
@@ -350,12 +391,18 @@ export default function ProjectsPage() {
               </TableHeader>
               <TableBody>
                 {filteredProjects.map((p) => (
-                  <TableRow key={p.id}>
+                  <TableRow
+                    key={p.id}
+                    onClick={() => void openProjectDetail(p)}
+                    className="cursor-pointer"
+                  >
                     <TableCell>
                       <div className="flex flex-col">
-                        <span className="font-medium">{p.name}</span>
+                        <span className="font-medium text-primary hover:underline">
+                          {p.name}
+                        </span>
                         {p.description && (
-                          <span className="max-w-[260px] truncate text-[10px] text-muted-foreground">
+                          <span className="max-w-[260px] truncate text-[11px] text-muted-foreground">
                             {p.description}
                           </span>
                         )}
@@ -373,13 +420,13 @@ export default function ProjectsPage() {
                     </TableCell>
                     <TableCell>
                       <span className="inline-flex items-center gap-1 text-muted-foreground">
-                        <Users className="size-3" />
+                        <Users className="size-3.5" />
                         {p.members.length}
                       </span>
                     </TableCell>
                     <TableCell className="text-[11px] text-muted-foreground whitespace-nowrap">
                       <span className="inline-flex items-center gap-1">
-                        <CalendarDays className="size-3" />
+                        <CalendarDays className="size-3.5" />
                         {formatDate(p.startDate)} → {formatDate(p.endDate)}
                       </span>
                     </TableCell>
@@ -398,7 +445,10 @@ export default function ProjectsPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       {canManageProject(p) && (
-                        <div className="inline-flex items-center gap-1">
+                        <div
+                          className="inline-flex items-center gap-1"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <Button
                             size="sm"
                             variant="outline"
@@ -408,7 +458,7 @@ export default function ProjectsPage() {
                               setTeamMemberIds(p.members.map((m) => m.membershipId));
                             }}
                           >
-                            <Users className="size-3" />
+                            <Users className="size-3.5" />
                             Team
                           </Button>
                           <Button
@@ -423,7 +473,7 @@ export default function ProjectsPage() {
                               setEditStatus(p.status);
                             }}
                           >
-                            <Pencil className="size-3" />
+                            <Pencil className="size-3.5" />
                             Edit
                           </Button>
                         </div>
@@ -706,6 +756,224 @@ export default function ProjectsPage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Project Workspace: Tasks & Project Analytics */}
+      <Dialog
+        open={Boolean(detailProject)}
+        onOpenChange={(open) => !open && setDetailProject(null)}
+      >
+        <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-[740px]">
+          {detailProject && (
+            <>
+              <DialogHeader>
+                <div className="flex flex-wrap items-center gap-1.5 pr-6">
+                  <Badge
+                    variant={
+                      detailProject.status === 'ACTIVE'
+                        ? 'success'
+                        : detailProject.status === 'COMPLETED'
+                          ? 'default'
+                          : 'secondary'
+                    }
+                  >
+                    {detailProject.status}
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {formatDate(detailProject.startDate)} → {formatDate(detailProject.endDate)}
+                  </span>
+                </div>
+                <DialogTitle className="pt-1 text-base">{detailProject.name}</DialogTitle>
+                {detailProject.description && (
+                  <DialogDescription>{detailProject.description}</DialogDescription>
+                )}
+              </DialogHeader>
+
+              {detailLoading ? (
+                <div className="space-y-2 py-4">
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-32 w-full" />
+                </div>
+              ) : (
+                <div className="space-y-4 text-xs">
+                  {/* Project Analytics Summary */}
+                  {projectTasks && (
+                    <div className="space-y-2 rounded-[var(--ds-radius)] border border-border bg-secondary/30 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                          <BarChart3 className="size-4 text-primary" />
+                          Project Analytics Summary
+                        </span>
+                        <span className="font-mono text-xs font-semibold text-primary">
+                          {projectTasks.summary.total > 0
+                            ? Math.round(
+                                (projectTasks.summary.completed /
+                                  projectTasks.summary.total) *
+                                  100,
+                              )
+                            : 0}
+                          % Completed
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                        {[
+                          { label: 'Total', val: projectTasks.summary.total },
+                          { label: 'Unassigned', val: projectTasks.summary.unassigned },
+                          { label: 'In Progress', val: projectTasks.summary.inProgress },
+                          { label: 'Completed', val: projectTasks.summary.completed },
+                          { label: 'Delayed', val: projectTasks.summary.delayed },
+                          { label: 'Blocked', val: projectTasks.summary.blocked },
+                        ].map((stat) => (
+                          <div
+                            key={stat.label}
+                            className="rounded border border-border bg-card px-2 py-1.5 text-center"
+                          >
+                            <div className="text-[10px] text-muted-foreground">
+                              {stat.label}
+                            </div>
+                            <div className="text-sm font-semibold">{stat.val}</div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {projectTasks.summary.total > 0 && (
+                        <div className="flex h-2 w-full overflow-hidden rounded-full bg-secondary">
+                          <div
+                            className="bg-emerald-500"
+                            style={{
+                              width: `${(projectTasks.summary.completed / projectTasks.summary.total) * 100}%`,
+                            }}
+                          />
+                          <div
+                            className="bg-primary"
+                            style={{
+                              width: `${(projectTasks.summary.inProgress / projectTasks.summary.total) * 100}%`,
+                            }}
+                          />
+                          <div
+                            className="bg-red-500"
+                            style={{
+                              width: `${(projectTasks.summary.delayed / projectTasks.summary.total) * 100}%`,
+                            }}
+                          />
+                        </div>
+                      )}
+
+                      {isAdminOrSuper &&
+                        projectPerf &&
+                        projectPerf.employees.filter((e) => e.totalTasks > 0).length > 0 && (
+                          <div className="pt-1">
+                            <p className="mb-1 text-[11px] font-medium text-muted-foreground">
+                              Team Delivery Breakdown (Project-Scoped)
+                            </p>
+                            <div className="space-y-1">
+                              {projectPerf.employees
+                                .filter((e) => e.totalTasks > 0)
+                                .map((emp) => (
+                                  <div
+                                    key={emp.employee.membershipId}
+                                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-border bg-card px-2.5 py-1.5"
+                                  >
+                                    <span className="font-medium">
+                                      {emp.employee.fullName}
+                                    </span>
+                                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                                      <span>{emp.totalTasks} tasks</span>
+                                      <span className="text-emerald-700">
+                                        {emp.pctBeforeTime + emp.pctOnTime}% timely
+                                      </span>
+                                      <span className="text-red-700">
+                                        {emp.pctDelayed}% delayed
+                                      </span>
+                                      {emp.totalBlockedHours > 0 && (
+                                        <span className="text-amber-700">
+                                          {emp.totalBlockedHours}h blocked
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                            </div>
+                          </div>
+                        )}
+                    </div>
+                  )}
+
+                  {/* Tasks Under Project */}
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                        <CheckSquare className="size-4 text-primary" />
+                        Project Tasks ({projectTasks?.tasks.length ?? 0})
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <Button asChild size="sm" variant="outline">
+                          <Link href={`/tasks?projectId=${detailProject.id}`}>
+                            <ExternalLink className="size-3.5" />
+                            Open in Tasks
+                          </Link>
+                        </Button>
+                        {isAdminOrSuper && (
+                          <Button asChild size="sm" variant="outline">
+                            <Link href="/analytics">
+                              <BarChart3 className="size-3.5" />
+                              Full Analytics
+                            </Link>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {!projectTasks || projectTasks.tasks.length === 0 ? (
+                      <p className="rounded border border-border py-6 text-center text-muted-foreground">
+                        No tasks created in this project yet.
+                      </p>
+                    ) : (
+                      <div className="max-h-72 space-y-1.5 overflow-y-auto">
+                        {projectTasks.tasks.map((t) => (
+                          <Link
+                            key={t.id}
+                            href={`/tasks?projectId=${detailProject.id}`}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--ds-radius)] border border-border bg-card px-3 py-2 transition-colors hover:bg-secondary/40"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-foreground">
+                                {t.parentTaskId ? `↳ ${t.title}` : t.title}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {t.assignee ? t.assignee.fullName : 'Unassigned'} · Due{' '}
+                                {new Date(t.currentDeadline).toLocaleDateString()}
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <Badge
+                                variant={
+                                  t.status === 'COMPLETED'
+                                    ? 'success'
+                                    : t.status === 'DELAYED'
+                                      ? 'destructive'
+                                      : t.status === 'IN_PROGRESS'
+                                        ? 'default'
+                                        : 'secondary'
+                                }
+                              >
+                                {t.status.replace('_', ' ')}
+                              </Badge>
+                              {t.isBlocked && (
+                                <Badge variant="destructive">Blocked</Badge>
+                              )}
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>

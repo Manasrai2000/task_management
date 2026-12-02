@@ -4,10 +4,13 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { CompanyRole, RecordStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { AuthenticatedUser } from '../common/interfaces/auth-context.interface';
+import { MailService } from '../common/mail/mail.service';
+import { generateStrongPassword } from '../common/utils/password.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssignCompanyAdminDto } from './dto/assign-company-admin.dto';
 import { CompanyResponseDto } from './dto/company-response.dto';
@@ -17,7 +20,10 @@ import { UpdateCompanyDto } from './dto/update-company.dto';
 
 @Injectable()
 export class CompaniesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly mailService?: MailService,
+  ) {}
 
   async create(dto: CreateCompanyDto): Promise<CompanyResponseDto> {
     const slug = dto.slug ? dto.slug.trim().toLowerCase() : this.slugify(dto.name);
@@ -124,25 +130,42 @@ export class CompaniesService {
 
     const email = dto.email.trim().toLowerCase();
     let user = await this.prisma.user.findUnique({ where: { email } });
+    let generatedPassword: string | undefined;
+    let emailSent = false;
 
     if (!user) {
-      if (!dto.fullName || !dto.password) {
+      if (!dto.fullName) {
         throw new BadRequestException(
-          'fullName and password are required when creating a new user for Company Admin',
+          'fullName is required when creating a new user for Company Admin',
         );
       }
-      const passwordHash = await bcrypt.hash(dto.password, 10);
+      const rawPassword = dto.password?.trim() || generateStrongPassword();
+      if (!dto.password?.trim()) {
+        generatedPassword = rawPassword;
+      }
+      const passwordHash = await bcrypt.hash(rawPassword, 10);
       user = await this.prisma.user.create({
         data: {
           email,
           fullName: dto.fullName.trim(),
           passwordHash,
+          timezone: 'Asia/Kolkata',
           status: RecordStatus.ACTIVE,
         },
       });
+
+      if (this.mailService) {
+        emailSent = await this.mailService.sendWelcomeCredentials({
+          to: email,
+          fullName: user.fullName,
+          companyName: company.name,
+          roleLabel: 'Company Admin',
+          password: rawPassword,
+        });
+      }
     }
 
-    return this.prisma.companyMembership.upsert({
+    const membership = await this.prisma.companyMembership.upsert({
       where: {
         companyId_userId: { companyId, userId: user.id },
       },
@@ -171,6 +194,12 @@ export class CompaniesService {
         },
       },
     });
+
+    return {
+      ...membership,
+      ...(generatedPassword ? { generatedPassword } : {}),
+      emailSent,
+    };
   }
 
   async getSettings(companyId: string) {

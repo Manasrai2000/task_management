@@ -9,7 +9,7 @@ import {
   DesignTokens,
 } from '@/config/design-system';
 
-const STORAGE_KEY = 'tm_design_system_tokens_v1';
+const STORAGE_KEY = 'tm_design_system_tokens_v3';
 
 interface DesignSystemContextValue {
   tokens: DesignTokens;

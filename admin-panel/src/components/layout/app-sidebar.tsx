@@ -128,7 +128,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
       href: '/roles',
       label: 'Roles & Matrix',
       icon: ShieldCheck,
-      visible: true,
+      visible: isSuperAdmin,
     },
     {
       href: '/design-system',
@@ -193,7 +193,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
                     : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
                 )}
               >
-                <Icon className={cn('size-3.5 shrink-0', active && 'text-primary')} />
+                <Icon className={cn('size-4 shrink-0', active && 'text-primary')} />
                 <span className="truncate">{item.label}</span>
               </Link>
             );
@@ -224,7 +224,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
         <div className="mt-0.5 flex items-center justify-between">
           <span>Timezone</span>
           <span className="truncate font-medium text-foreground">
-            {user?.timezone ?? 'UTC'}
+            {user?.timezone ?? 'Asia/Kolkata'}
           </span>
         </div>
       </div>

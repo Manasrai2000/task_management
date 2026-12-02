@@ -101,7 +101,7 @@ export default function CalendarPage() {
     () =>
       user?.timezone ||
       Intl.DateTimeFormat().resolvedOptions().timeZone ||
-      'UTC',
+      'Asia/Kolkata',
     [user?.timezone],
   );
 

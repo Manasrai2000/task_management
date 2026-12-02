@@ -47,31 +47,37 @@
   --ds-input: #cbd5e1;
   --ds-destructive: #dc2626;
 
-  /* Typography */
-  --ds-font-size-base: 13px;
-  --ds-font-size-xs: 11px;
-  --ds-font-size-sm: 12px;
-  --ds-font-size-md: 14px;
-  --ds-font-size-title: 15px;
-  --ds-line-height-base: 1.4;
+  /* Safe Area Insets (Capacitor SystemBars + CSS env fallback) */
+  --sa-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sa-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sa-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --sa-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
 
-  /* Paddings & Control Heights */
-  --ds-pad-page: 14px;
-  --ds-gap-section: 12px;
-  --ds-pad-card-x: 14px;
-  --ds-pad-card-y: 10px;
+  /* Typography */
+  --ds-font-size-base: 15px;
+  --ds-font-size-xs: 12px;
+  --ds-font-size-sm: 13px;
+  --ds-font-size-md: 15px;
+  --ds-font-size-title: 17px;
+  --ds-line-height-base: 1.45;
+
+  /* Paddings & Control Heights (Comfortable default) */
+  --ds-pad-page: 20px;
+  --ds-gap-section: 16px;
+  --ds-pad-card-x: 18px;
+  --ds-pad-card-y: 14px;
   --ds-pad-dialog: 16px;
-  --ds-pad-cell-x: 10px;
-  --ds-pad-cell-y: 6px;
-  --ds-h-table-head: 32px;
-  --ds-h-btn: 28px;
-  --ds-h-btn-sm: 24px;
-  --ds-h-btn-lg: 32px;
-  --ds-pad-btn-x: 10px;
-  --ds-h-input: 32px;
-  --ds-pad-input-x: 10px;
-  --ds-w-sidebar: 216px;
-  --ds-h-topbar: 44px;
+  --ds-pad-cell-x: 12px;
+  --ds-pad-cell-y: 9px;
+  --ds-h-table-head: 38px;
+  --ds-h-btn: 36px;
+  --ds-h-btn-sm: 30px;
+  --ds-h-btn-lg: 38px;
+  --ds-pad-btn-x: 12px;
+  --ds-h-input: 38px;
+  --ds-pad-input-x: 12px;
+  --ds-w-sidebar: 240px;
+  --ds-h-topbar: 54px;
   --ds-h-loader: 2px;
 
   /* Radius */

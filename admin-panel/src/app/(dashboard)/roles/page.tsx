@@ -15,6 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { apiRequest } from '@/lib/api-client';
+import { useAuth } from '@/providers/auth-provider';
 import { PermissionsMatrixResponse } from '@/types/api';
 
 function CellMark({ value }: { value: boolean | string }) {
@@ -36,17 +37,32 @@ function CellMark({ value }: { value: boolean | string }) {
 }
 
 export default function RolesMatrixPage() {
+  const { user } = useAuth();
   const [matrix, setMatrix] = React.useState<PermissionsMatrixResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
 
   React.useEffect(() => {
+    if (!user?.isSuperAdmin) {
+      setLoading(false);
+      return;
+    }
     apiRequest<PermissionsMatrixResponse>('/roles/permissions-matrix')
       .then(setMatrix)
       .catch((err) =>
         toast.error(err instanceof Error ? err.message : 'Failed to load matrix'),
       )
       .finally(() => setLoading(false));
-  }, []);
+  }, [user?.isSuperAdmin]);
+
+  if (!user?.isSuperAdmin) {
+    return (
+      <Card>
+        <CardContent className="py-8 text-center text-xs text-muted-foreground">
+          Roles &amp; Permissions Matrix is restricted to Super Admins.
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-3">

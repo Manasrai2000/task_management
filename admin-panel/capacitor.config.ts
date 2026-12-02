@@ -26,6 +26,10 @@ const config: CapacitorConfig = {
       style: 'LIGHT',
       backgroundColor: '#ffffff',
     },
+    SystemBars: {
+      insetsHandling: 'css',
+      style: 'LIGHT',
+    },
   },
   ios: {
     contentInset: 'automatic',

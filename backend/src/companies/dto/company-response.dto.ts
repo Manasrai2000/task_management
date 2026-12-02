@@ -20,7 +20,7 @@ export class CompanySettingsDto {
   @ApiProperty({ example: false })
   allowProjectOwnersCreateProjects!: boolean;
 
-  @ApiProperty({ example: 'UTC' })
+  @ApiProperty({ example: 'Asia/Kolkata' })
   defaultTimezone!: string;
 
   @ApiProperty({ example: 8 })

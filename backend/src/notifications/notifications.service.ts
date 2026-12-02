@@ -58,6 +58,21 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   async runScheduledChecks(): Promise<void> {
     await this.checkApproachingDeadlines();
     await this.runDailyTaskSummaryCheck();
+    await this.pruneExpiredReadNotifications();
+  }
+
+  async pruneExpiredReadNotifications(): Promise<number> {
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const res = await this.prisma.notification.deleteMany({
+      where: {
+        isRead: true,
+        OR: [
+          { readAt: { lt: cutoff } },
+          { readAt: null, createdAt: { lt: cutoff } },
+        ],
+      },
+    });
+    return res.count;
   }
 
   async createForRecipients(input: CreateNotificationInput): Promise<void> {
@@ -157,6 +172,8 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       return { unreadCount: 0, items: [] };
     }
 
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
     const [unreadCount, rows] = await Promise.all([
       this.prisma.notification.count({
         where: {
@@ -169,7 +186,15 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         where: {
           companyId,
           recipientMembershipId: tenant.membershipId,
-          ...(query.unreadOnly ? { isRead: false } : {}),
+          ...(query.unreadOnly
+            ? { isRead: false }
+            : {
+                OR: [
+                  { isRead: false },
+                  { readAt: { gte: cutoff } },
+                  { readAt: null, createdAt: { gte: cutoff } },
+                ],
+              }),
         },
         orderBy: { createdAt: 'desc' },
         take: query.limit ?? 30,
@@ -286,7 +311,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
 
     let totalSent = 0;
     for (const company of companies) {
-      const tz = company.settings?.defaultTimezone ?? 'UTC';
+      const tz = company.settings?.defaultTimezone ?? 'Asia/Kolkata';
       const targetHour = company.settings?.dailySummaryHour ?? 8;
       const currentHour = this.getLocalHour(new Date(), tz);
       if (currentHour === targetHour) {
@@ -308,7 +333,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       return 0;
     }
 
-    const tz = company.settings?.defaultTimezone ?? 'UTC';
+    const tz = company.settings?.defaultTimezone ?? 'Asia/Kolkata';
     const todayKey = this.formatLocalDateKey(new Date(), tz);
 
     const activeMembers = await this.prisma.companyMembership.findMany({
