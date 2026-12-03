@@ -13,7 +13,7 @@ async function main() {
       email: 'superadmin@platform.local',
       passwordHash,
       fullName: 'Platform Super Admin',
-      timezone: 'UTC',
+      timezone: 'Asia/Kolkata',
       isSuperAdmin: true,
       status: RecordStatus.ACTIVE,
     },

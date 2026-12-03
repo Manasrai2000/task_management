@@ -8,8 +8,9 @@ import {
   DESIGN_TOKEN_DEFINITIONS,
   DesignTokens,
 } from '@/config/design-system';
+import { useTheme } from '@/providers/theme-provider';
 
-const STORAGE_KEY = 'tm_design_system_tokens_v3';
+const STORAGE_KEY = 'tm_design_system_tokens_v5';
 
 interface DesignSystemContextValue {
   tokens: DesignTokens;
@@ -21,7 +22,11 @@ interface DesignSystemContextValue {
 
 const DesignSystemContext = React.createContext<DesignSystemContextValue | null>(null);
 
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect;
+
 export function DesignSystemProvider({ children }: { children: React.ReactNode }) {
+  const { resolvedTheme } = useTheme();
   const [tokens, setTokens] = React.useState<DesignTokens>(DEFAULT_DESIGN_TOKENS);
 
   React.useEffect(() => {
@@ -31,30 +36,35 @@ export function DesignSystemProvider({ children }: { children: React.ReactNode }
         const parsed = JSON.parse(saved) as Partial<DesignTokens>;
         const merged = { ...DEFAULT_DESIGN_TOKENS, ...parsed };
         setTokens(merged);
-        applyTokensToDocument(merged);
         return;
       }
     } catch {
       // Ignore invalid localStorage payload
     }
-    applyTokensToDocument(DEFAULT_DESIGN_TOKENS);
   }, []);
 
-  const persistAndApply = React.useCallback((next: DesignTokens) => {
-    setTokens(next);
-    applyTokensToDocument(next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, []);
+  useIsomorphicLayoutEffect(() => {
+    applyTokensToDocument(tokens, resolvedTheme);
+  }, [tokens, resolvedTheme]);
+
+  const persistAndApply = React.useCallback(
+    (next: DesignTokens) => {
+      setTokens(next);
+      applyTokensToDocument(next, resolvedTheme);
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+    },
+    [resolvedTheme],
+  );
 
   const updateToken = React.useCallback(
     <K extends keyof DesignTokens>(key: K, value: DesignTokens[K]) => {
       setTokens((prev) => {
         const next = { ...prev, [key]: value };
-        applyTokensToDocument(next);
+        applyTokensToDocument(next, resolvedTheme);
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         } catch {
@@ -63,7 +73,7 @@ export function DesignSystemProvider({ children }: { children: React.ReactNode }
         return next;
       });
     },
-    [],
+    [resolvedTheme],
   );
 
   const applyPreset = React.useCallback(
@@ -77,13 +87,13 @@ export function DesignSystemProvider({ children }: { children: React.ReactNode }
 
   const resetTokens = React.useCallback(() => {
     setTokens(DEFAULT_DESIGN_TOKENS);
-    applyTokensToDocument(DEFAULT_DESIGN_TOKENS);
+    applyTokensToDocument(DEFAULT_DESIGN_TOKENS, resolvedTheme);
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
       // Ignore
     }
-  }, []);
+  }, [resolvedTheme]);
 
   const exportCssVariables = React.useCallback(() => {
     const lines = DESIGN_TOKEN_DEFINITIONS.map(

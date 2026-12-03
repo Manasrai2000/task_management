@@ -9,8 +9,10 @@ import {
   Clock,
   Download,
   Eye,
+  Gauge,
   OctagonAlert,
   Printer,
+  Scale,
   Settings2,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -22,6 +24,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  StatCard,
 } from '@/components/ui/card';
 import {
   Dialog,
@@ -49,7 +52,6 @@ import {
 } from '@/components/ui/table';
 import { API_BASE_URL, apiRequest } from '@/lib/api-client';
 import { authStorage } from '@/lib/auth-storage';
-import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import {
   EmployeePerformanceResponse,
@@ -338,60 +340,38 @@ export default function AnalyticsPage() {
       </Card>
 
       {/* Summary Cards */}
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Overdue Pending Tasks</CardDescription>
-            <CardTitle
-              className={cn(
-                'text-base',
-                (overdue?.totalOverdueTasks ?? 0) > 0 && 'text-red-600',
-              )}
-            >
-              {overdue?.totalOverdueTasks ?? 0}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-[11px] text-muted-foreground">
-            Across {overdue?.employeesWithOverdue ?? 0} employee(s)
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Ranked Employees</CardDescription>
-            <CardTitle className="text-base">
-              {leaderboard?.ranked.length ?? 0}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-[11px] text-muted-foreground">
-            Min {meta?.minTasksForRanking ?? 5} evaluated tasks required
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Early Threshold</CardDescription>
-            <CardTitle className="text-base">
-              {meta?.earlyCompletionHours ?? 24}h before due
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-[11px] text-muted-foreground">
-            Extensions keep delayed flag
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Active Score Weights</CardDescription>
-            <CardTitle className="font-mono text-xs">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <StatCard
+          label="Overdue Pending Tasks"
+          value={overdue?.totalOverdueTasks ?? 0}
+          hint={`Across ${overdue?.employeesWithOverdue ?? 0} employee(s)`}
+          icon={AlertTriangle}
+          tone={(overdue?.totalOverdueTasks ?? 0) > 0 ? 'danger' : 'default'}
+        />
+        <StatCard
+          label="Ranked Employees"
+          value={leaderboard?.ranked.length ?? 0}
+          hint={`Min ${meta?.minTasksForRanking ?? 5} evaluated tasks required`}
+          icon={Award}
+          tone="primary"
+        />
+        <StatCard
+          label="Early Threshold"
+          value={`${meta?.earlyCompletionHours ?? 24}h before due`}
+          hint="Extensions keep delayed flag"
+          icon={Gauge}
+        />
+        <StatCard
+          label="Active Score Weights"
+          value={
+            <span className="font-mono text-xs">
               +{meta?.weightBeforeTime ?? 1} / +{meta?.weightOnTime ?? 0.7} / -
               {meta?.weightDelayed ?? 1}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-[11px] text-muted-foreground">
-            Early / On-Time / Delayed
-          </CardContent>
-        </Card>
+            </span>
+          }
+          hint="Early / On-Time / Delayed"
+          icon={Scale}
+        />
       </div>
 
       {/* Main Content */}

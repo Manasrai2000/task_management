@@ -77,29 +77,29 @@ export const DEFAULT_DESIGN_TOKENS: DesignTokens = {
   destructive: '#dc2626',
 
   // Typography
-  fontSizeBase: '15px',
-  fontSizeXs: '12px',
-  fontSizeSm: '13px',
-  fontSizeMd: '15px',
-  fontSizeTitle: '17px',
-  lineHeightBase: '1.45',
+  fontSizeBase: '16px',
+  fontSizeXs: '13px',
+  fontSizeSm: '14px',
+  fontSizeMd: '16px',
+  fontSizeTitle: '19px',
+  lineHeightBase: '1.5',
 
   // Spacing & Control Heights (Comfortable default)
-  padPage: '20px',
-  gapSection: '16px',
-  padCardX: '18px',
-  padCardY: '14px',
+  padPage: '16px',
+  gapSection: '14px',
+  padCardX: '14px',
+  padCardY: '10px',
   padDialog: '16px',
   padCellX: '12px',
-  padCellY: '9px',
+  padCellY: '8px',
   heightTableHead: '38px',
-  heightBtn: '36px',
-  heightBtnSm: '30px',
-  heightBtnLg: '38px',
-  padBtnX: '12px',
-  heightInput: '38px',
+  heightBtn: '38px',
+  heightBtnSm: '32px',
+  heightBtnLg: '42px',
+  padBtnX: '14px',
+  heightInput: '40px',
   padInputX: '12px',
-  widthSidebar: '240px',
+  widthSidebar: '248px',
   heightTopbar: '54px',
   heightLoader: '2px',
 
@@ -109,6 +109,37 @@ export const DEFAULT_DESIGN_TOKENS: DesignTokens = {
   radiusLg: '8px',
   radiusBadge: '4px',
   radiusLogo: '6px',
+};
+
+export type ColorTokenKey =
+  | 'primary'
+  | 'primaryHover'
+  | 'primaryForeground'
+  | 'accent'
+  | 'accentForeground'
+  | 'background'
+  | 'foreground'
+  | 'card'
+  | 'muted'
+  | 'mutedForeground'
+  | 'border'
+  | 'input'
+  | 'destructive';
+
+export const DARK_COLOR_TOKENS: Record<ColorTokenKey, string> = {
+  primary: '#3b82f6',
+  primaryHover: '#2563eb',
+  primaryForeground: '#ffffff',
+  accent: '#172554',
+  accentForeground: '#93c5fd',
+  background: '#0b1120',
+  foreground: '#f1f5f9',
+  card: '#111827',
+  muted: '#1e293b',
+  mutedForeground: '#94a3b8',
+  border: '#1e293b',
+  input: '#334155',
+  destructive: '#ef4444',
 };
 
 export const DESIGN_TOKEN_DEFINITIONS: DesignTokenDefinition[] = [
@@ -164,44 +195,65 @@ export const DESIGN_TOKEN_DEFINITIONS: DesignTokenDefinition[] = [
 
 export const DENSITY_PRESETS: Record<string, Partial<DesignTokens>> = {
   ultraCompact: {
-    fontSizeBase: '12px',
+    fontSizeBase: '14px',
+    fontSizeXs: '12px',
+    fontSizeSm: '13px',
+    fontSizeMd: '14px',
+    fontSizeTitle: '16px',
+    lineHeightBase: '1.45',
     padPage: '10px',
-    gapSection: '8px',
+    gapSection: '10px',
     padCardX: '10px',
     padCardY: '8px',
+    padDialog: '12px',
     padCellX: '8px',
-    padCellY: '4px',
-    heightTableHead: '28px',
-    heightBtn: '24px',
-    heightBtnSm: '22px',
-    heightInput: '28px',
-    widthSidebar: '196px',
-    heightTopbar: '40px',
+    padCellY: '5px',
+    heightTableHead: '34px',
+    heightBtn: '34px',
+    heightBtnSm: '28px',
+    heightBtnLg: '36px',
+    padBtnX: '10px',
+    heightInput: '36px',
+    padInputX: '10px',
+    widthSidebar: '232px',
+    heightTopbar: '48px',
   },
   compact: {
-    fontSizeBase: '13px',
+    fontSizeBase: '15px',
+    fontSizeXs: '12px',
+    fontSizeSm: '14px',
+    fontSizeMd: '15px',
+    fontSizeTitle: '17px',
+    lineHeightBase: '1.45',
     padPage: '14px',
     gapSection: '12px',
-    padCardX: '14px',
-    padCardY: '10px',
+    padCardX: '12px',
+    padCardY: '9px',
+    padDialog: '14px',
     padCellX: '10px',
-    padCellY: '6px',
-    heightTableHead: '32px',
-    heightBtn: '28px',
-    heightBtnSm: '24px',
-    heightBtnLg: '32px',
-    padBtnX: '10px',
-    heightInput: '32px',
-    padInputX: '10px',
-    widthSidebar: '216px',
-    heightTopbar: '44px',
+    padCellY: '7px',
+    heightTableHead: '36px',
+    heightBtn: '36px',
+    heightBtnSm: '30px',
+    heightBtnLg: '38px',
+    padBtnX: '12px',
+    heightInput: '38px',
+    padInputX: '11px',
+    widthSidebar: '240px',
+    heightTopbar: '52px',
   },
   comfortable: {
     fontSizeBase: DEFAULT_DESIGN_TOKENS.fontSizeBase,
+    fontSizeXs: DEFAULT_DESIGN_TOKENS.fontSizeXs,
+    fontSizeSm: DEFAULT_DESIGN_TOKENS.fontSizeSm,
+    fontSizeMd: DEFAULT_DESIGN_TOKENS.fontSizeMd,
+    fontSizeTitle: DEFAULT_DESIGN_TOKENS.fontSizeTitle,
+    lineHeightBase: DEFAULT_DESIGN_TOKENS.lineHeightBase,
     padPage: DEFAULT_DESIGN_TOKENS.padPage,
     gapSection: DEFAULT_DESIGN_TOKENS.gapSection,
     padCardX: DEFAULT_DESIGN_TOKENS.padCardX,
     padCardY: DEFAULT_DESIGN_TOKENS.padCardY,
+    padDialog: DEFAULT_DESIGN_TOKENS.padDialog,
     padCellX: DEFAULT_DESIGN_TOKENS.padCellX,
     padCellY: DEFAULT_DESIGN_TOKENS.padCellY,
     heightTableHead: DEFAULT_DESIGN_TOKENS.heightTableHead,
@@ -216,10 +268,22 @@ export const DENSITY_PRESETS: Record<string, Partial<DesignTokens>> = {
   },
 };
 
-export function applyTokensToDocument(tokens: DesignTokens): void {
+export function applyTokensToDocument(
+  tokens: DesignTokens,
+  resolvedTheme: 'light' | 'dark' = 'light',
+): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   for (const def of DESIGN_TOKEN_DEFINITIONS) {
-    root.style.setProperty(def.cssVar, tokens[def.key]);
+    const isColorToken = def.category === 'colors';
+    const value =
+      resolvedTheme === 'dark' &&
+      isColorToken &&
+      tokens[def.key] === DEFAULT_DESIGN_TOKENS[def.key]
+        ? DARK_COLOR_TOKENS[def.key as ColorTokenKey]
+        : tokens[def.key];
+    if (root.style.getPropertyValue(def.cssVar) !== value) {
+      root.style.setProperty(def.cssVar, value);
+    }
   }
 }

@@ -5,10 +5,12 @@ import Link from 'next/link';
 import {
   BarChart3,
   Bell,
+  Briefcase,
   Building2,
   CalendarDays,
   CheckSquare,
   ClipboardCheck,
+  ClockAlert,
   FolderKanban,
   Globe,
   KeyRound,
@@ -26,6 +28,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  StatCard,
 } from '@/components/ui/card';
 import {
   Table,
@@ -167,67 +170,47 @@ export default function OverviewPage() {
       {user.isSuperAdmin && platformOverview && (
         <div className="space-y-2.5">
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-            <Card>
-              <CardHeader className="pb-1">
-                <CardDescription>Total Companies</CardDescription>
-                <CardTitle className="text-base">
-                  {platformOverview.totalCompanies}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-[11px] text-muted-foreground">
-                {platformOverview.activeCompanies} active
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-1">
-                <CardDescription>Platform Users</CardDescription>
-                <CardTitle className="text-base">
-                  {platformOverview.totalUsers}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-[11px] text-muted-foreground">
-                {platformOverview.activeUsers} active accounts
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-1">
-                <CardDescription>Total Projects</CardDescription>
-                <CardTitle className="text-base">
-                  {platformOverview.totalProjects}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-[11px] text-muted-foreground">
-                Across all companies
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-1">
-                <CardDescription>Total Tasks</CardDescription>
-                <CardTitle className="text-base">
-                  {platformOverview.totalTasks}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-[11px] text-muted-foreground">
-                {platformOverview.delayedTasks} delayed · {platformOverview.blockedTasks}{' '}
-                blocked
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-1">
-                <CardDescription>Pending Delay Reviews</CardDescription>
-                <CardTitle className="text-base text-amber-600">
-                  {platformOverview.pendingDelayReviews}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-[11px] text-muted-foreground">
-                Platform-wide queue
-              </CardContent>
-            </Card>
+            <StatCard
+              label="Total Companies"
+              value={platformOverview.totalCompanies}
+              hint={`${platformOverview.activeCompanies} active`}
+              icon={Building2}
+              tone="primary"
+            />
+            <StatCard
+              label="Platform Users"
+              value={platformOverview.totalUsers}
+              hint={`${platformOverview.activeUsers} active accounts`}
+              icon={Users}
+            />
+            <StatCard
+              label="Total Projects"
+              value={platformOverview.totalProjects}
+              hint="Across all companies"
+              icon={FolderKanban}
+            />
+            <StatCard
+              label="Total Tasks"
+              value={platformOverview.totalTasks}
+              hint={`${platformOverview.delayedTasks} delayed · ${platformOverview.blockedTasks} blocked`}
+              icon={CheckSquare}
+              tone="success"
+            />
+            <StatCard
+              label="Pending Delay Reviews"
+              value={platformOverview.pendingDelayReviews}
+              hint="Platform-wide queue"
+              icon={ClockAlert}
+              tone={platformOverview.pendingDelayReviews > 0 ? 'warning' : 'default'}
+            />
           </div>
 
           <Card>
             <CardHeader className="border-b border-border">
-              <CardTitle>Cross-Company Tenant Health</CardTitle>
+              <CardTitle className="flex items-center gap-1.5">
+                <Building2 className="size-4 text-primary" />
+                Cross-Company Tenant Health
+              </CardTitle>
               <CardDescription>
                 Click any company row to switch your active workspace context.
               </CardDescription>
@@ -287,67 +270,69 @@ export default function OverviewPage() {
       )}
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Active Company</CardDescription>
-            <CardTitle className="truncate text-sm">
+        <StatCard
+          label="Active Company"
+          value={
+            <span className="block truncate text-sm">
               {active?.companyName ?? 'None selected'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>{active?.companySlug ?? '—'}</span>
-            {active && (
-              <Badge variant={active.companyStatus === 'ACTIVE' ? 'success' : 'secondary'}>
-                {active.companyStatus}
-              </Badge>
-            )}
-          </CardContent>
-        </Card>
+            </span>
+          }
+          hint={
+            <span className="flex items-center gap-1.5">
+              <span>{active?.companySlug ?? '—'}</span>
+              {active && (
+                <Badge variant={active.companyStatus === 'ACTIVE' ? 'success' : 'secondary'}>
+                  {active.companyStatus}
+                </Badge>
+              )}
+            </span>
+          }
+          icon={Building2}
+          tone="primary"
+        />
 
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Effective Role</CardDescription>
-            <CardTitle className="text-sm">
+        <StatCard
+          label="Effective Role"
+          value={
+            <span className="text-sm">
               {user.isSuperAdmin
                 ? 'Super Admin'
                 : active?.role === 'COMPANY_ADMIN'
                   ? 'Company Admin'
                   : 'Employee'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-[11px] text-muted-foreground">
-            {active?.designation ?? (user.isSuperAdmin ? 'Platform-wide access' : 'Standard access')}
-          </CardContent>
-        </Card>
+            </span>
+          }
+          hint={
+            active?.designation ?? (user.isSuperAdmin ? 'Platform-wide access' : 'Standard access')
+          }
+          icon={UserCheck}
+        />
 
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Company Memberships</CardDescription>
-            <CardTitle className="text-sm">{user.memberships.length}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-[11px] text-muted-foreground">
-            Multi-company switcher enabled
-          </CardContent>
-        </Card>
+        <StatCard
+          label="Company Memberships"
+          value={user.memberships.length}
+          hint="Multi-company switcher enabled"
+          icon={Briefcase}
+        />
 
         {user.isSuperAdmin && (
-          <Card>
-            <CardHeader className="pb-1">
-              <CardDescription>Active Capabilities</CardDescription>
-              <CardTitle className="text-sm">{capabilities.length}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              <ShieldCheck className="size-3.5 text-primary" />
-              <span>Scoped to current company</span>
-            </CardContent>
-          </Card>
+          <StatCard
+            label="Active Capabilities"
+            value={capabilities.length}
+            hint="Scoped to current company"
+            icon={ShieldCheck}
+            tone="primary"
+          />
         )}
       </div>
 
       <div className="grid gap-3 lg:grid-cols-3">
         <Card className={user.isSuperAdmin ? 'lg:col-span-2' : 'lg:col-span-3'}>
           <CardHeader className="border-b border-border">
-            <CardTitle>My Company Memberships</CardTitle>
+            <CardTitle className="flex items-center gap-1.5">
+              <Briefcase className="size-4 text-primary" />
+              My Company Memberships
+            </CardTitle>
             <CardDescription>
               Separate role and reporting manager per company.
             </CardDescription>

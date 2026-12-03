@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@custom-variant dark (&:is(.dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -54,29 +56,29 @@
   --sa-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
 
   /* Typography */
-  --ds-font-size-base: 15px;
-  --ds-font-size-xs: 12px;
-  --ds-font-size-sm: 13px;
-  --ds-font-size-md: 15px;
-  --ds-font-size-title: 17px;
-  --ds-line-height-base: 1.45;
+  --ds-font-size-base: 16px;
+  --ds-font-size-xs: 13px;
+  --ds-font-size-sm: 14px;
+  --ds-font-size-md: 16px;
+  --ds-font-size-title: 19px;
+  --ds-line-height-base: 1.5;
 
   /* Paddings & Control Heights (Comfortable default) */
-  --ds-pad-page: 20px;
-  --ds-gap-section: 16px;
-  --ds-pad-card-x: 18px;
-  --ds-pad-card-y: 14px;
+  --ds-pad-page: 16px;
+  --ds-gap-section: 14px;
+  --ds-pad-card-x: 14px;
+  --ds-pad-card-y: 10px;
   --ds-pad-dialog: 16px;
   --ds-pad-cell-x: 12px;
-  --ds-pad-cell-y: 9px;
+  --ds-pad-cell-y: 8px;
   --ds-h-table-head: 38px;
-  --ds-h-btn: 36px;
-  --ds-h-btn-sm: 30px;
-  --ds-h-btn-lg: 38px;
-  --ds-pad-btn-x: 12px;
-  --ds-h-input: 38px;
+  --ds-h-btn: 38px;
+  --ds-h-btn-sm: 32px;
+  --ds-h-btn-lg: 42px;
+  --ds-pad-btn-x: 14px;
+  --ds-h-input: 40px;
   --ds-pad-input-x: 12px;
-  --ds-w-sidebar: 240px;
+  --ds-w-sidebar: 248px;
   --ds-h-topbar: 54px;
   --ds-h-loader: 2px;
 
@@ -108,6 +110,22 @@
   --border: var(--ds-border);
   --input: var(--ds-input);
   --ring: var(--ds-primary);
+}
+
+.dark {
+  --ds-primary: #3b82f6;
+  --ds-primary-hover: #2563eb;
+  --ds-primary-foreground: #ffffff;
+  --ds-accent: #172554;
+  --ds-accent-foreground: #93c5fd;
+  --ds-background: #0b1120;
+  --ds-foreground: #f1f5f9;
+  --ds-card: #111827;
+  --ds-muted: #1e293b;
+  --ds-muted-foreground: #94a3b8;
+  --ds-border: #1e293b;
+  --ds-input: #334155;
+  --ds-destructive: #ef4444;
 }
 
 @layer base {
@@ -145,4 +163,102 @@
 
 .animate-linear-indeterminate {
   animation: linear-indeterminate 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: page-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-badge-pop {
+  animation: badge-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bell-ring {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  18% {
+    transform: rotate(14deg);
+  }
+  36% {
+    transform: rotate(-12deg);
+  }
+  54% {
+    transform: rotate(8deg);
+  }
+  72% {
+    transform: rotate(-5deg);
+  }
+}
+
+.animate-bell-ring {
+  transform-origin: top center;
+  animation: bell-ring 520ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Smooth circular theme reveal & fallback color interpolation */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.theme-transitioning,
+.theme-transitioning *,
+.theme-transitioning *::before,
+.theme-transitioning *::after {
+  transition-property: background-color, border-color, color, fill, stroke !important;
+  transition-duration: 220ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-linear-indeterminate,
+  .animate-page-enter,
+  .animate-badge-pop,
+  .animate-bell-ring {
+    animation: none !important;
+  }
+
+  .theme-transitioning,
+  .theme-transitioning *,
+  .theme-transitioning *::before,
+  .theme-transitioning *::after {
+    transition-duration: 0.01ms !important;
+  }
 }

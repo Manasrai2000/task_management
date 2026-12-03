@@ -12,6 +12,7 @@ import {
   CornerDownRight,
   GitBranch,
   Link2,
+  ListTodo,
   MessageSquare,
   OctagonAlert,
   Paperclip,
@@ -21,11 +22,12 @@ import {
   Search,
   Trash2,
   Unlock,
+  UserX,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, StatCard } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -766,57 +768,57 @@ export default function TasksPage() {
 
       {/* Summary Counters (Sec 7.3) */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        {[
-          {
-            label: 'Total',
-            value: summary.total,
-            onClick: () => {
-              setStatusFilter(ALL_VALUE);
-              setBlockedOnly(false);
-              setDelayedOnly(false);
-            },
-          },
-          {
-            label: 'Unassigned',
-            value: summary.unassigned,
-            onClick: () => setStatusFilter('UNASSIGNED'),
-          },
-          {
-            label: 'In Progress',
-            value: summary.inProgress,
-            onClick: () => setStatusFilter('IN_PROGRESS'),
-          },
-          {
-            label: 'Completed',
-            value: summary.completed,
-            onClick: () => setStatusFilter('COMPLETED'),
-          },
-          {
-            label: 'Delayed',
-            value: summary.delayed,
-            highlight: summary.delayed > 0 ? 'text-red-600' : undefined,
-            onClick: () => setDelayedOnly((v) => !v),
-          },
-          {
-            label: 'Blocked',
-            value: summary.blocked,
-            highlight: summary.blocked > 0 ? 'text-amber-600' : undefined,
-            onClick: () => setBlockedOnly((v) => !v),
-          },
-        ].map((item) => (
-          <Card
-            key={item.label}
-            onClick={item.onClick}
-            className="cursor-pointer transition-colors hover:border-primary/50"
-          >
-            <CardHeader className="pb-1">
-              <span className="text-[11px] text-muted-foreground">{item.label}</span>
-              <CardTitle className={cn('text-base', item.highlight)}>
-                {item.value}
-              </CardTitle>
-            </CardHeader>
-          </Card>
-        ))}
+        <StatCard
+          label="Total"
+          value={summary.total}
+          icon={ListTodo}
+          tone="primary"
+          active={statusFilter === ALL_VALUE && !blockedOnly && !delayedOnly}
+          onClick={() => {
+            setStatusFilter(ALL_VALUE);
+            setBlockedOnly(false);
+            setDelayedOnly(false);
+          }}
+        />
+        <StatCard
+          label="Unassigned"
+          value={summary.unassigned}
+          icon={UserX}
+          active={statusFilter === 'UNASSIGNED'}
+          onClick={() => setStatusFilter('UNASSIGNED')}
+        />
+        <StatCard
+          label="In Progress"
+          value={summary.inProgress}
+          icon={Clock}
+          tone="primary"
+          active={statusFilter === 'IN_PROGRESS'}
+          onClick={() => setStatusFilter('IN_PROGRESS')}
+        />
+        <StatCard
+          label="Completed"
+          value={summary.completed}
+          icon={CheckCircle2}
+          tone="success"
+          active={statusFilter === 'COMPLETED'}
+          onClick={() => setStatusFilter('COMPLETED')}
+        />
+        <StatCard
+          label="Delayed"
+          value={summary.delayed}
+          icon={AlertTriangle}
+          tone={summary.delayed > 0 ? 'danger' : 'default'}
+          active={delayedOnly}
+          onClick={() => setDelayedOnly((v) => !v)}
+        />
+        <StatCard
+          label="Blocked"
+          value={summary.blocked}
+          icon={OctagonAlert}
+          tone={summary.blocked > 0 ? 'warning' : 'default'}
+          active={blockedOnly}
+          onClick={() => setBlockedOnly((v) => !v)}
+        />
       </div>
 
       {/* Filters */}

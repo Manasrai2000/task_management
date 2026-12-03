@@ -43,27 +43,27 @@ const TIER_STYLES: Record<
   }
 > = {
   company: {
-    card: 'border-primary/30 bg-gradient-to-b from-[#f4f8ff] to-white shadow-xs',
+    card: 'border-primary/30 bg-gradient-to-b from-[#f4f8ff] to-white shadow-xs dark:from-[#13203d] dark:to-card',
     avatar: 'bg-primary text-primary-foreground',
     pill: 'bg-primary/10 text-primary',
     accentDot: 'bg-primary',
   },
   head: {
-    card: 'border-[#bfd4ff] bg-gradient-to-b from-[#f7faff] to-white shadow-2xs',
-    avatar: 'bg-[#e6efff] text-[#0158ff]',
-    pill: 'bg-[#eff4ff] text-[#0158ff]',
-    accentDot: 'bg-[#0158ff]',
+    card: 'border-[#bfd4ff] bg-gradient-to-b from-[#f7faff] to-white shadow-2xs dark:border-blue-800/50 dark:from-[#121c33] dark:to-card',
+    avatar: 'bg-[#e6efff] text-[#0158ff] dark:bg-blue-950 dark:text-blue-300',
+    pill: 'bg-[#eff4ff] text-[#0158ff] dark:bg-blue-950/70 dark:text-blue-300',
+    accentDot: 'bg-[#0158ff] dark:bg-blue-400',
   },
   manager: {
-    card: 'border-[#bfe3dc] bg-gradient-to-b from-[#f4fbf9] to-white shadow-2xs',
-    avatar: 'bg-[#e3f5f1] text-[#0f766e]',
-    pill: 'bg-[#eaf7f4] text-[#0f766e]',
+    card: 'border-[#bfe3dc] bg-gradient-to-b from-[#f4fbf9] to-white shadow-2xs dark:border-teal-800/50 dark:from-[#0f2422] dark:to-card',
+    avatar: 'bg-[#e3f5f1] text-[#0f766e] dark:bg-teal-950 dark:text-teal-300',
+    pill: 'bg-[#eaf7f4] text-[#0f766e] dark:bg-teal-950/70 dark:text-teal-300',
     accentDot: 'bg-[#14b8a6]',
   },
   member: {
-    card: 'border-border bg-white shadow-2xs',
-    avatar: 'bg-slate-100 text-slate-600',
-    pill: 'bg-slate-100 text-slate-600',
+    card: 'border-border bg-white shadow-2xs dark:bg-card',
+    avatar: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+    pill: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
     accentDot: 'bg-slate-400',
   },
 };
@@ -200,7 +200,7 @@ export function OrgMindMap({
           onMouseEnter={() => setHoveredId(node.id)}
           onMouseLeave={() => setHoveredId(null)}
           className={cn(
-            'group relative z-10 w-[196px] cursor-pointer rounded-[var(--ds-radius-lg)] border px-2.5 py-2 transition-all duration-150',
+            'group relative z-10 w-[196px] cursor-pointer rounded-[var(--ds-radius-lg)] border px-2.5 py-2 transition-all duration-150 active:scale-[0.98]',
             style.card,
             isSelected && 'ring-2 ring-primary/35 border-primary',
             !isSelected && 'hover:border-primary/50 hover:shadow-sm',
@@ -295,7 +295,7 @@ export function OrgMindMap({
 
   return (
     <div
-      className="relative min-h-[460px] w-full overflow-auto rounded-[var(--ds-radius-lg)] border border-border bg-[#fbfcfe]"
+      className="relative min-h-[460px] w-full overflow-auto rounded-[var(--ds-radius-lg)] border border-border bg-[#fbfcfe] dark:bg-background"
       style={{
         backgroundImage: 'radial-gradient(#dbe3ef 1px, transparent 1px)',
         backgroundSize: '18px 18px',

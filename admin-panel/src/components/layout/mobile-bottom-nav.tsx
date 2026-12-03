@@ -60,45 +60,76 @@ export function MobileBottomNav() {
         { href: '/settings', label: 'Settings', icon: Settings },
       ];
 
+  const activeIndex = tabs.findIndex((tab) =>
+    tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href),
+  );
+  const hasActiveTab = activeIndex >= 0;
+
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card/95 pb-[var(--sa-bottom)] pl-[var(--sa-left)] pr-[var(--sa-right)] backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[var(--sa-bottom)] pl-[var(--sa-left)] pr-[var(--sa-right)] backdrop-blur-md md:hidden"
     >
-      {tabs.map((tab) => {
-        const Icon = tab.icon;
-        const active =
-          tab.href === '/'
-            ? pathname === '/'
-            : pathname.startsWith(tab.href);
-
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            onClick={() => {
-              if (pathname !== tab.href) startNavigation();
+      <div className="relative grid grid-cols-4">
+        {hasActiveTab && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 h-0.5 transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{
+              width: `${100 / tabs.length}%`,
+              transform: `translateX(${activeIndex * 100}%)`,
             }}
-            className={cn(
-              'relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
-              active ? 'text-primary' : 'text-muted-foreground active:text-foreground',
-            )}
           >
-            <div className="relative">
-              <Icon className="size-5" />
-              {tab.badge !== undefined && tab.badge > 0 && (
-                <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground">
-                  {tab.badge > 99 ? '99+' : tab.badge}
-                </span>
+            <div className="mx-auto h-full w-10 rounded-full bg-primary" />
+          </div>
+        )}
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const active =
+            tab.href === '/'
+              ? pathname === '/'
+              : pathname.startsWith(tab.href);
+
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              onClick={() => {
+                if (pathname !== tab.href) startNavigation();
+              }}
+              className={cn(
+                'relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-all duration-150 active:scale-90',
+                active ? 'text-primary' : 'text-muted-foreground active:text-foreground',
               )}
-            </div>
-            <span className="truncate">{tab.label}</span>
-            {active && (
-              <span className="absolute top-0 h-0.5 w-10 rounded-full bg-primary" />
-            )}
-          </Link>
-        );
-      })}
+            >
+              <div
+                className={cn(
+                  'relative flex items-center justify-center rounded-full px-3 py-0.5 transition-all duration-200',
+                  active ? 'bg-primary/10' : 'bg-transparent',
+                )}
+              >
+                <Icon
+                  className={cn(
+                    'size-5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                    active && 'scale-105',
+                  )}
+                />
+                {tab.badge !== undefined && tab.badge > 0 && (
+                  <span
+                    key={tab.badge}
+                    className="animate-badge-pop absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground"
+                  >
+                    {tab.badge > 99 ? '99+' : tab.badge}
+                  </span>
+                )}
+              </div>
+              <span className={cn('truncate transition-transform duration-150', active && 'font-semibold')}>
+                {tab.label}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

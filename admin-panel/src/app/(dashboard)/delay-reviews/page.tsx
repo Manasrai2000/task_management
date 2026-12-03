@@ -3,6 +3,7 @@
 import * as React from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -17,6 +18,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  StatCard,
 } from '@/components/ui/card';
 import {
   Dialog,
@@ -45,7 +47,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { apiRequest } from '@/lib/api-client';
-import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import {
   DelayReviewQueueItem,
@@ -174,46 +175,30 @@ export default function DelayReviewsPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid gap-2.5 sm:grid-cols-3">
-        <Card
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <StatCard
+          label="Pending Review"
+          value={summary.pendingReview}
+          icon={Clock}
+          tone={summary.pendingReview > 0 ? 'warning' : 'default'}
+          active={statusFilter === 'PENDING_REVIEW'}
           onClick={() => setStatusFilter('PENDING_REVIEW')}
-          className="cursor-pointer transition-colors hover:border-primary/50"
-        >
-          <CardHeader className="pb-1">
-            <CardDescription>Pending Review</CardDescription>
-            <CardTitle
-              className={cn('text-base', summary.pendingReview > 0 && 'text-amber-600')}
-            >
-              {summary.pendingReview}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-
-        <Card
+        />
+        <StatCard
+          label="Acknowledged"
+          value={summary.acknowledged}
+          icon={CheckCircle2}
+          tone="success"
+          active={statusFilter === 'ACKNOWLEDGED'}
           onClick={() => setStatusFilter('ACKNOWLEDGED')}
-          className="cursor-pointer transition-colors hover:border-primary/50"
-        >
-          <CardHeader className="pb-1">
-            <CardDescription>Acknowledged</CardDescription>
-            <CardTitle className="text-base text-emerald-700">
-              {summary.acknowledged}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Delayed Without Reason</CardDescription>
-            <CardTitle
-              className={cn(
-                'text-base',
-                summary.unexplainedDelayed > 0 && 'text-red-600',
-              )}
-            >
-              {summary.unexplainedDelayed}
-            </CardTitle>
-          </CardHeader>
-        </Card>
+        />
+        <StatCard
+          label="Delayed Without Reason"
+          value={summary.unexplainedDelayed}
+          icon={AlertTriangle}
+          tone={summary.unexplainedDelayed > 0 ? 'danger' : 'default'}
+          className="col-span-2 sm:col-span-1"
+        />
       </div>
 
       {/* Filter Bar */}

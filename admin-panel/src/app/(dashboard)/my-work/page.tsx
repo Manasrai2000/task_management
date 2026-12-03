@@ -3,10 +3,14 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
+  AlertCircle,
   AlertTriangle,
+  CalendarClock,
   CalendarDays,
   CheckCircle2,
+  ListTodo,
   OctagonAlert,
+  ShieldAlert,
   Unlock,
   UserCheck,
 } from 'lucide-react';
@@ -19,6 +23,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  StatCard,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
@@ -38,7 +43,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { apiRequest } from '@/lib/api-client';
-import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import {
   MeDashboardResponse,
@@ -197,53 +201,41 @@ export default function MyWorkPage() {
 
       {/* Summary Strip */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>My Tasks</CardDescription>
-            <CardTitle className="text-base">{summary.myTotal}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Overdue</CardDescription>
-            <CardTitle
-              className={cn('text-base', summary.overdueCount > 0 && 'text-red-600')}
-            >
-              {summary.overdueCount}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Due Today</CardDescription>
-            <CardTitle className="text-base text-primary">{summary.dueTodayCount}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>This Week</CardDescription>
-            <CardTitle className="text-base">{summary.dueThisWeekCount}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>Blocking Others</CardDescription>
-            <CardTitle
-              className={cn(
-                'text-base',
-                summary.blockingOthersCount > 0 && 'text-amber-600',
-              )}
-            >
-              {summary.blockingOthersCount}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardDescription>My Blocked</CardDescription>
-            <CardTitle className="text-base">{summary.myBlockedCount}</CardTitle>
-          </CardHeader>
-        </Card>
+        <StatCard
+          label="My Tasks"
+          value={summary.myTotal}
+          icon={ListTodo}
+          tone="primary"
+        />
+        <StatCard
+          label="Overdue"
+          value={summary.overdueCount}
+          icon={AlertCircle}
+          tone={summary.overdueCount > 0 ? 'danger' : 'default'}
+        />
+        <StatCard
+          label="Due Today"
+          value={summary.dueTodayCount}
+          icon={CalendarClock}
+          tone="primary"
+        />
+        <StatCard
+          label="This Week"
+          value={summary.dueThisWeekCount}
+          icon={CalendarDays}
+        />
+        <StatCard
+          label="Blocking Others"
+          value={summary.blockingOthersCount}
+          icon={OctagonAlert}
+          tone={summary.blockingOthersCount > 0 ? 'warning' : 'default'}
+        />
+        <StatCard
+          label="My Blocked"
+          value={summary.myBlockedCount}
+          icon={ShieldAlert}
+          tone={summary.myBlockedCount > 0 ? 'warning' : 'default'}
+        />
       </div>
 
       {/* Filters */}
@@ -443,7 +435,10 @@ export default function MyWorkPage() {
 
             <Card>
               <CardHeader className="border-b border-border">
-                <CardTitle>My Blocked Tasks ({data?.myBlockedTasks.length ?? 0})</CardTitle>
+                <CardTitle className="flex items-center gap-1.5">
+                  <ShieldAlert className="size-4 text-amber-600" />
+                  My Blocked Tasks ({data?.myBlockedTasks.length ?? 0})
+                </CardTitle>
                 <CardDescription>
                   Your own tasks currently flagged as blocked on dependencies.
                 </CardDescription>
@@ -500,7 +495,10 @@ export default function MyWorkPage() {
             <CardHeader className="border-b border-border">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <CardTitle>Upcoming Deadlines</CardTitle>
+                  <CardTitle className="flex items-center gap-1.5">
+                    <CalendarClock className="size-4 text-primary" />
+                    Upcoming Deadlines
+                  </CardTitle>
                   <CardDescription>
                     Grouped by Today, This Week, and Later in {data?.timezone ?? browserTz}.
                   </CardDescription>

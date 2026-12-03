@@ -43,11 +43,17 @@ export function NotificationBell() {
 
   const [unreadCount, setUnreadCount] = React.useState(0);
   const [items, setItems] = React.useState<NotificationItem[]>([]);
+  const [ringKey, setRingKey] = React.useState(0);
+  const prevUnreadRef = React.useRef<number | null>(null);
 
   React.useEffect(() => {
     window.dispatchEvent(
       new CustomEvent('taskflow:unread-count', { detail: unreadCount }),
     );
+    if (prevUnreadRef.current !== null && unreadCount > prevUnreadRef.current) {
+      setRingKey((k) => k + 1);
+    }
+    prevUnreadRef.current = unreadCount;
   }, [unreadCount]);
 
   const loadNotifications = React.useCallback(async () => {
@@ -169,9 +175,18 @@ export function NotificationBell() {
           aria-label="Notifications"
           className="relative"
         >
-          <Bell className="size-4 text-muted-foreground" />
+          <Bell
+            key={ringKey}
+            className={cn(
+              'size-4 text-muted-foreground transition-colors',
+              ringKey > 0 && 'animate-bell-ring text-primary',
+            )}
+          />
           {unreadCount > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-semibold text-primary-foreground">
+            <span
+              key={unreadCount}
+              className="animate-badge-pop absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-semibold text-primary-foreground"
+            >
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}

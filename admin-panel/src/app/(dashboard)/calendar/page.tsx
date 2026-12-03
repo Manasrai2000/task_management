@@ -82,11 +82,11 @@ function getWeekDays(anchor: Date): Date[] {
 function statusPillClasses(status: TaskStatus): string {
   switch (status) {
     case 'COMPLETED':
-      return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+      return 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300';
     case 'DELAYED':
-      return 'border-red-200 bg-red-50 text-red-800';
+      return 'border-red-200 bg-red-50 text-red-800 dark:border-red-800/60 dark:bg-red-950/60 dark:text-red-300';
     case 'IN_PROGRESS':
-      return 'border-[#bfd4ff] bg-[#eff4ff] text-[#0158ff]';
+      return 'border-[#bfd4ff] bg-[#eff4ff] text-[#0158ff] dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300';
     default:
       return 'border-border bg-secondary text-foreground';
   }
@@ -690,7 +690,7 @@ export default function CalendarPage() {
                   </span>
                 </div>
                 {selectedItem.activeBlockReason && (
-                  <div className="rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
+                  <div className="rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-300">
                     Blocked: {selectedItem.activeBlockReason}
                   </div>
                 )}

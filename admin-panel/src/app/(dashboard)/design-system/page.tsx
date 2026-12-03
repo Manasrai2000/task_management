@@ -134,13 +134,13 @@ export default function DesignSystemPage() {
 
         <div className="flex flex-wrap items-center gap-1.5">
           <Button variant="outline" onClick={() => applyPreset('ultraCompact')}>
-            Ultra Compact
+            Ultra Compact (14px)
           </Button>
           <Button variant="outline" onClick={() => applyPreset('compact')}>
-            Compact
+            Compact (15px)
           </Button>
           <Button variant="outline" onClick={() => applyPreset('comfortable')}>
-            Comfortable
+            Comfortable (16px)
           </Button>
           <Button variant="outline" onClick={() => void handleCopyCss()}>
             <Copy className="size-3.5" />
@@ -166,17 +166,17 @@ export default function DesignSystemPage() {
       {/* Live Preview Strip */}
       <Card>
         <CardHeader className="border-b border-border">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle className="flex items-center gap-1.5">
-                <Sparkles className="size-3.5 text-primary" />
+                <Sparkles className="size-4 text-primary" />
                 Live Component Preview
               </CardTitle>
               <CardDescription>
                 Every control below reacts immediately to token edits.
               </CardDescription>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <Badge variant="default">Primary</Badge>
               <Badge variant="success">Active</Badge>
               <Badge variant="warning">Pending</Badge>

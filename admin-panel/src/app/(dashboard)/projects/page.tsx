@@ -3,15 +3,21 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
+  AlertTriangle,
   BarChart3,
   CalendarDays,
+  CheckCircle2,
   CheckSquare,
+  Clock,
   Crown,
   ExternalLink,
   FolderKanban,
+  ListTodo,
+  OctagonAlert,
   Pencil,
   Plus,
   Search,
+  UserX,
   Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -394,7 +400,7 @@ export default function ProjectsPage() {
                   <TableRow
                     key={p.id}
                     onClick={() => void openProjectDetail(p)}
-                    className="cursor-pointer"
+                    className="cursor-pointer active:scale-[0.995]"
                   >
                     <TableCell>
                       <div className="flex flex-col">
@@ -817,25 +823,31 @@ export default function ProjectsPage() {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
                         {[
-                          { label: 'Total', val: projectTasks.summary.total },
-                          { label: 'Unassigned', val: projectTasks.summary.unassigned },
-                          { label: 'In Progress', val: projectTasks.summary.inProgress },
-                          { label: 'Completed', val: projectTasks.summary.completed },
-                          { label: 'Delayed', val: projectTasks.summary.delayed },
-                          { label: 'Blocked', val: projectTasks.summary.blocked },
-                        ].map((stat) => (
-                          <div
-                            key={stat.label}
-                            className="rounded border border-border bg-card px-2 py-1.5 text-center"
-                          >
-                            <div className="text-[10px] text-muted-foreground">
-                              {stat.label}
+                          { label: 'Total', val: projectTasks.summary.total, icon: ListTodo, color: 'text-primary' },
+                          { label: 'Unassigned', val: projectTasks.summary.unassigned, icon: UserX, color: 'text-muted-foreground' },
+                          { label: 'In Progress', val: projectTasks.summary.inProgress, icon: Clock, color: 'text-primary' },
+                          { label: 'Completed', val: projectTasks.summary.completed, icon: CheckCircle2, color: 'text-emerald-600 dark:text-emerald-400' },
+                          { label: 'Delayed', val: projectTasks.summary.delayed, icon: AlertTriangle, color: 'text-red-600 dark:text-red-400' },
+                          { label: 'Blocked', val: projectTasks.summary.blocked, icon: OctagonAlert, color: 'text-amber-600 dark:text-amber-400' },
+                        ].map((stat) => {
+                          const Icon = stat.icon;
+                          return (
+                            <div
+                              key={stat.label}
+                              className="flex items-center justify-between gap-1.5 rounded-[var(--ds-radius)] border border-border bg-card px-2.5 py-1.5"
+                            >
+                              <div className="min-w-0">
+                                <div className="truncate text-[10px] text-muted-foreground">
+                                  {stat.label}
+                                </div>
+                                <div className="text-sm font-semibold">{stat.val}</div>
+                              </div>
+                              <Icon className={`size-3.5 shrink-0 ${stat.color}`} />
                             </div>
-                            <div className="text-sm font-semibold">{stat.val}</div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
 
                       {projectTasks.summary.total > 0 && (
