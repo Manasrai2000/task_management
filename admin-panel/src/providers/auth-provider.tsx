@@ -9,6 +9,7 @@ import {
   registerAuthCallbacks,
 } from '@/lib/api-client';
 import { authStorage } from '@/lib/auth-storage';
+import { unregisterActivePushOnLogout } from '@/lib/push-client';
 import {
   AuthResponse,
   SwitchCompanyResponse,
@@ -113,6 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = React.useCallback(async () => {
     const refreshToken = authStorage.getRefreshToken();
     try {
+      await unregisterActivePushOnLogout();
       if (refreshToken) {
         await apiRequest('/auth/logout', {
           method: 'POST',
@@ -130,6 +132,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logoutAll = React.useCallback(async () => {
     try {
+      await unregisterActivePushOnLogout();
       await apiRequest('/auth/logout-all', { method: 'POST' });
     } catch {
       // Ignore network errors during logout cleanup

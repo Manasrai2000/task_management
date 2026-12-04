@@ -7,6 +7,7 @@ import { SplashScreen } from '@/components/feedback/splash-screen';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { TopBar } from '@/components/layout/top-bar';
+import { PushBridge } from '@/components/pwa/push-bridge';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -43,6 +44,7 @@ export default function DashboardLayout({
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background">
+      <PushBridge />
       <div className="hidden md:flex">
         <AppSidebar />
       </div>

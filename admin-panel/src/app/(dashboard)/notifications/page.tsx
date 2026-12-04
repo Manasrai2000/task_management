@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Bell, CheckCheck, Send } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,11 @@ import {
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiRequest } from '@/lib/api-client';
+import {
+  getWebPushPermissionState,
+  resolveNotificationRoute,
+  subscribeWebPush,
+} from '@/lib/push-client';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import {
@@ -22,12 +27,6 @@ import {
   NotificationsListResponse,
   TriggerDailySummaryResponse,
 } from '@/types/api';
-
-function resolveRoute(item: NotificationItem): string {
-  if (item.entityType === 'delay_reason') return '/delay-reviews';
-  if (item.entityType === 'daily_summary') return '/my-work';
-  return '/tasks';
-}
 
 export default function NotificationsPage() {
   const router = useRouter();
@@ -41,6 +40,14 @@ export default function NotificationsPage() {
   const [data, setData] = React.useState<NotificationsListResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [sendingDigest, setSendingDigest] = React.useState(false);
+  const [showEnableWebPush, setShowEnableWebPush] = React.useState(false);
+  const [enablingPush, setEnablingPush] = React.useState(false);
+
+  React.useEffect(() => {
+    void getWebPushPermissionState().then((s) => {
+      setShowEnableWebPush(s.supported && !s.subscribed && s.permission !== 'denied');
+    });
+  }, []);
 
   const loadNotifications = React.useCallback(async () => {
     if (!companyId) {
@@ -63,6 +70,13 @@ export default function NotificationsPage() {
 
   React.useEffect(() => {
     void loadNotifications();
+    const handleRefresh = () => {
+      void loadNotifications();
+    };
+    window.addEventListener('taskflow:refresh-notifications', handleRefresh);
+    return () => {
+      window.removeEventListener('taskflow:refresh-notifications', handleRefresh);
+    };
   }, [loadNotifications]);
 
   async function handleOpenNotification(item: NotificationItem) {
@@ -76,7 +90,7 @@ export default function NotificationsPage() {
         // Ignore read error before navigation
       }
     }
-    router.push(resolveRoute(item));
+    router.push(resolveNotificationRoute(item));
   }
 
   async function handleMarkAllRead() {
@@ -122,6 +136,30 @@ export default function NotificationsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {showEnableWebPush && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={enablingPush}
+              onClick={async () => {
+                setEnablingPush(true);
+                try {
+                  const res = await subscribeWebPush(true);
+                  if (res.ok) {
+                    setShowEnableWebPush(false);
+                    toast.success('Browser push notifications enabled');
+                  } else {
+                    toast.error(res.reason || 'Unable to enable browser push');
+                  }
+                } finally {
+                  setEnablingPush(false);
+                }
+              }}
+            >
+              <BellRing className="size-3.5 text-primary" />
+              {enablingPush ? 'Enabling...' : 'Enable Browser Push'}
+            </Button>
+          )}
           <Button
             size="sm"
             variant={!unreadOnly ? 'default' : 'outline'}
@@ -197,7 +235,18 @@ export default function NotificationsPage() {
                       <span className="text-xs font-semibold text-foreground">
                         {item.title}
                       </span>
-                      <Badge variant="outline" className="text-[10px]">
+                      <Badge
+                        variant={
+                          item.type === 'TASK_URGENT' ||
+                          item.type === 'TASK_DELAYED' ||
+                          item.type === 'TASK_BLOCKED'
+                            ? 'destructive'
+                            : item.type === 'TASK_COMPLETED'
+                              ? 'success'
+                              : 'outline'
+                        }
+                        className="text-[10px]"
+                      >
                         {item.type.replaceAll('_', ' ')}
                       </Badge>
                     </div>

@@ -30,6 +30,9 @@ const config: CapacitorConfig = {
       insetsHandling: 'css',
       style: 'LIGHT',
     },
+    PushNotifications: {
+      presentationOptions: ['badge', 'sound', 'alert'],
+    },
   },
   ios: {
     contentInset: 'automatic',

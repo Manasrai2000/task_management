@@ -4,6 +4,7 @@ import {
   NotFoundException,
   OnModuleDestroy,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import {
   DelayReviewStatus,
@@ -15,6 +16,7 @@ import {
 import { Observable, Subject, filter, map } from 'rxjs';
 import { TenantContext } from '../common/interfaces/auth-context.interface';
 import { PrismaService } from '../prisma/prisma.service';
+import { PushService } from '../push/push.service';
 import {
   NotificationItemDto,
   NotificationsListResponseDto,
@@ -38,7 +40,10 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   private readonly stream$ = new Subject<NotificationItemDto>();
   private schedulerTimer: NodeJS.Timeout | null = null;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly pushService?: PushService,
+  ) {}
 
   onModuleInit(): void {
     if (process.env.SCHEDULER_ENABLED === 'false') return;
@@ -110,8 +115,24 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       this.stream$.next(this.mapNotification(row));
     }
 
+    if (this.pushService) {
+      void this.pushService
+        .dispatchForRecipients({
+          companyId: input.companyId,
+          recipientMembershipIds: uniqueRecipients,
+          type: input.type,
+          entityType: input.entityType,
+          entityId: input.entityId,
+          title: input.title,
+          body: input.body,
+          payload: input.payload,
+        })
+        .catch(() => {});
+    }
+
     const slackEligible =
       input.type === NotificationType.TASK_ASSIGNED ||
+      input.type === NotificationType.TASK_URGENT ||
       input.type === NotificationType.TASK_DELAYED ||
       input.type === NotificationType.TASK_BLOCKED ||
       input.type === NotificationType.DAILY_TASK_SUMMARY;

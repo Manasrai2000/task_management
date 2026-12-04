@@ -163,6 +163,7 @@ export interface Project {
 }
 
 export type TaskStatus = 'UNASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'DELAYED';
+export type TaskPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
 export type DelayReviewStatus = 'PENDING_REVIEW' | 'ACKNOWLEDGED';
 
 export interface TaskDelayReasonSummary {
@@ -277,6 +278,7 @@ export interface TaskItem {
   description: string | null;
   notes: string | null;
   status: TaskStatus;
+  priority: TaskPriority;
   originalDeadline: string;
   currentDeadline: string;
   wasDelayed: boolean;
@@ -403,6 +405,7 @@ export interface PersonalTaskCard {
   title: string;
   description: string | null;
   status: TaskStatus;
+  priority: TaskPriority;
   originalDeadline: string;
   currentDeadline: string;
   wasDelayed: boolean;
@@ -451,6 +454,7 @@ export interface CalendarTaskItem {
   parentTaskId: string | null;
   title: string;
   status: TaskStatus;
+  priority: TaskPriority;
   isBlocked: boolean;
   wasDelayed: boolean;
   currentDeadline: string;
@@ -469,6 +473,10 @@ export interface MeCalendarResponse {
 
 export type NotificationType =
   | 'TASK_ASSIGNED'
+  | 'TASK_URGENT'
+  | 'TASK_STATUS_CHANGED'
+  | 'TASK_COMPLETED'
+  | 'TASK_UNASSIGNED'
   | 'COMMENT_ADDED'
   | 'DEADLINE_APPROACHING'
   | 'TASK_DELAYED'
@@ -478,6 +486,36 @@ export type NotificationType =
   | 'DELAY_REASON_SUBMITTED'
   | 'DELAY_REASON_ACKNOWLEDGED'
   | 'DAILY_TASK_SUMMARY';
+
+export type PushPlatform = 'ANDROID_FCM' | 'WEB_PUSH' | 'IOS_APNS';
+
+export interface PushConfig {
+  webPushEnabled: boolean;
+  vapidPublicKey: string | null;
+  fcmEnabled: boolean;
+}
+
+export interface PushDeviceSummary {
+  id: string;
+  platform: PushPlatform;
+  deviceLabel: string | null;
+  isActive: boolean;
+  lastUsedAt: string;
+}
+
+export interface NotificationPreference {
+  pushEnabled: boolean;
+  webPushEnabled: boolean;
+  urgentOnly: boolean;
+  mutedTypes: NotificationType[];
+  devices: PushDeviceSummary[];
+}
+
+export interface PushTestResponse {
+  sentCount: number;
+  failedCount: number;
+  totalDevices: number;
+}
 
 export interface NotificationItem {
   id: string;

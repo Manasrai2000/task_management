@@ -17,6 +17,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { PlatformModule } from './platform/platform.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProjectsModule } from './projects/projects.module';
+import { PushModule } from './push/push.module';
 import { TasksModule } from './tasks/tasks.module';
 
 @Module({
@@ -43,6 +44,7 @@ import { TasksModule } from './tasks/tasks.module';
     AnalyticsModule,
     MeModule,
     NotificationsModule,
+    PushModule,
     PlatformModule,
   ],
   providers: [

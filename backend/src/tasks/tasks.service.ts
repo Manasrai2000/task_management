@@ -13,6 +13,7 @@ import {
   NotificationType,
   RecurrenceFrequency,
   RecordStatus,
+  TaskPriority,
   TaskStatus,
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
@@ -256,6 +257,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       : isPastOriginal
         ? TaskStatus.DELAYED
         : TaskStatus.IN_PROGRESS;
+    const priority = dto.priority ?? TaskPriority.NORMAL;
 
     const created = await this.prisma.task.create({
       data: {
@@ -268,6 +270,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         assigneeMembershipId: dto.assigneeMembershipId ?? null,
         createdByMembershipId: tenant.membershipId,
         status,
+        priority,
         originalDeadline: deadlineDate,
         currentDeadline: deadlineDate,
         wasDelayed: Boolean(dto.assigneeMembershipId && isPastOriginal),
@@ -277,16 +280,28 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (created.assigneeMembershipId && this.notificationsService) {
+      const actorName = await this.getActorName(tenant);
+      const isUrgent = created.priority === TaskPriority.URGENT;
+      const dueLabel = this.formatDeadlineLabel(created.currentDeadline);
       await this.notificationsService.createForRecipients({
         companyId,
         recipientMembershipIds: [created.assigneeMembershipId],
         excludeMembershipId: tenant.membershipId,
-        type: NotificationType.TASK_ASSIGNED,
+        type: isUrgent ? NotificationType.TASK_URGENT : NotificationType.TASK_ASSIGNED,
         entityType: 'task',
         entityId: created.id,
-        title: `New task assigned: ${created.title}`,
-        body: `Assigned in ${created.project?.name ?? 'project'}`,
-        payload: { taskId: created.id, projectId: created.projectId },
+        title: isUrgent
+          ? `[URGENT] Task assigned: ${created.title}`
+          : `New task assigned: ${created.title}`,
+        body: `Assigned by ${actorName} in ${created.project?.name ?? 'project'} · Due ${dueLabel}`,
+        payload: {
+          taskId: created.id,
+          projectId: created.projectId,
+          priority: created.priority,
+          urgent: isUrgent,
+          actorName,
+          route: '/tasks',
+        },
       });
     }
 
@@ -336,6 +351,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       ...(allowedProjectIds ? { projectId: { in: allowedProjectIds } } : {}),
       ...(!includeSubtasks ? { parentTaskId: null } : {}),
       ...(query.status ? { status: query.status } : {}),
+      ...(query.priority ? { priority: query.priority } : {}),
       ...(query.blockedOnly ? { isBlocked: true } : {}),
       ...(query.delayedOnly ? { wasDelayed: true } : {}),
       ...(query.assigneeMembershipId
@@ -478,6 +494,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
           ? { description: dto.description?.trim() || null }
           : {}),
         ...(dto.notes !== undefined ? { notes: dto.notes ?? null } : {}),
+        ...(dto.priority !== undefined ? { priority: dto.priority } : {}),
         ...(dto.assigneeMembershipId !== undefined
           ? { assigneeMembershipId: dto.assigneeMembershipId }
           : {}),
@@ -489,22 +506,83 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       include: taskDetailInclude,
     });
 
-    if (
-      dto.assigneeMembershipId &&
-      dto.assigneeMembershipId !== task.assigneeMembershipId &&
-      this.notificationsService
-    ) {
-      await this.notificationsService.createForRecipients({
-        companyId,
-        recipientMembershipIds: [dto.assigneeMembershipId],
-        excludeMembershipId: tenant.membershipId,
-        type: NotificationType.TASK_ASSIGNED,
-        entityType: 'task',
-        entityId: updated.id,
-        title: `Task assigned to you: ${updated.title}`,
-        body: `Assigned in ${updated.project?.name ?? 'project'}`,
-        payload: { taskId: updated.id, projectId: updated.projectId },
-      });
+    if (this.notificationsService) {
+      const assigneeChanged =
+        dto.assigneeMembershipId !== undefined &&
+        dto.assigneeMembershipId !== task.assigneeMembershipId;
+      const escalatedUrgent =
+        dto.priority === TaskPriority.URGENT &&
+        task.priority !== TaskPriority.URGENT;
+
+      if (assigneeChanged || escalatedUrgent) {
+        const actorName = await this.getActorName(tenant);
+        const isUrgent = updated.priority === TaskPriority.URGENT;
+        const dueLabel = this.formatDeadlineLabel(updated.currentDeadline);
+
+        if (assigneeChanged && dto.assigneeMembershipId) {
+          await this.notificationsService.createForRecipients({
+            companyId,
+            recipientMembershipIds: [dto.assigneeMembershipId],
+            excludeMembershipId: tenant.membershipId,
+            type: isUrgent
+              ? NotificationType.TASK_URGENT
+              : NotificationType.TASK_ASSIGNED,
+            entityType: 'task',
+            entityId: updated.id,
+            title: isUrgent
+              ? `[URGENT] Task assigned: ${updated.title}`
+              : `Task assigned to you: ${updated.title}`,
+            body: `Assigned by ${actorName} in ${updated.project?.name ?? 'project'} · Due ${dueLabel}`,
+            payload: {
+              taskId: updated.id,
+              projectId: updated.projectId,
+              priority: updated.priority,
+              urgent: isUrgent,
+              actorName,
+              route: '/tasks',
+            },
+          });
+        } else if (escalatedUrgent && updated.assigneeMembershipId) {
+          await this.notificationsService.createForRecipients({
+            companyId,
+            recipientMembershipIds: [updated.assigneeMembershipId],
+            excludeMembershipId: tenant.membershipId,
+            type: NotificationType.TASK_URGENT,
+            entityType: 'task',
+            entityId: updated.id,
+            title: `[URGENT] Marked Urgent: ${updated.title}`,
+            body: `Priority escalated by ${actorName} in ${updated.project?.name ?? 'project'}`,
+            payload: {
+              taskId: updated.id,
+              projectId: updated.projectId,
+              priority: updated.priority,
+              urgent: true,
+              actorName,
+              route: '/tasks',
+            },
+          });
+        }
+
+        if (assigneeChanged && task.assigneeMembershipId) {
+          await this.notificationsService.createForRecipients({
+            companyId,
+            recipientMembershipIds: [task.assigneeMembershipId],
+            excludeMembershipId: tenant.membershipId,
+            type: NotificationType.TASK_UNASSIGNED,
+            entityType: 'task',
+            entityId: updated.id,
+            title: `Task reassigned: ${updated.title}`,
+            body: `Reassigned by ${actorName} in ${updated.project?.name ?? 'project'}`,
+            payload: {
+              taskId: updated.id,
+              projectId: updated.projectId,
+              priority: updated.priority,
+              actorName,
+              route: '/tasks',
+            },
+          });
+        }
+      }
     }
 
     return this.mapTask(updated);
@@ -598,6 +676,37 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       });
     });
 
+    if (this.notificationsService) {
+      const [actorName, owners] = await Promise.all([
+        this.getActorName(tenant),
+        this.prisma.projectOwner.findMany({
+          where: { projectId: task.projectId },
+          select: { membershipId: true },
+        }),
+      ]);
+      await this.notificationsService.createForRecipients({
+        companyId,
+        recipientMembershipIds: [
+          updated.createdByMembershipId,
+          updated.assigneeMembershipId,
+          ...owners.map((o) => o.membershipId),
+        ],
+        excludeMembershipId: tenant.membershipId,
+        type: NotificationType.TASK_COMPLETED,
+        entityType: 'task',
+        entityId: updated.id,
+        title: `Task completed: ${updated.title}`,
+        body: `Completed by ${actorName} in ${updated.project?.name ?? 'project'}`,
+        payload: {
+          taskId: updated.id,
+          projectId: updated.projectId,
+          priority: updated.priority,
+          actorName,
+          route: '/tasks',
+        },
+      });
+    }
+
     return this.mapTask(updated);
   }
 
@@ -672,6 +781,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (this.notificationsService && updated.assigneeMembershipId) {
+      const actorName = await this.getActorName(tenant);
+      const dueLabel = this.formatDeadlineLabel(newDeadline);
       await this.notificationsService.createForRecipients({
         companyId,
         recipientMembershipIds: [updated.assigneeMembershipId],
@@ -681,9 +792,16 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         entityId: updated.id,
         title: `Deadline extended: ${updated.title}`,
         body: dto.reason?.trim()
-          ? `New deadline set. Reason: ${dto.reason.trim()}`
-          : 'Your task deadline was extended.',
-        payload: { taskId: updated.id, newDeadline },
+          ? `Extended by ${actorName} to ${dueLabel}. Reason: ${dto.reason.trim()}`
+          : `Extended by ${actorName} to ${dueLabel}.`,
+        payload: {
+          taskId: updated.id,
+          projectId: updated.projectId,
+          priority: updated.priority,
+          newDeadline,
+          actorName,
+          route: '/tasks',
+        },
       });
     }
 
@@ -740,14 +858,18 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (this.notificationsService) {
-      const owners = await this.prisma.projectOwner.findMany({
-        where: { projectId: task.projectId },
-        select: { membershipId: true },
-      });
+      const [actorName, owners] = await Promise.all([
+        this.getActorName(tenant),
+        this.prisma.projectOwner.findMany({
+          where: { projectId: task.projectId },
+          select: { membershipId: true },
+        }),
+      ]);
       await this.notificationsService.createForRecipients({
         companyId,
         recipientMembershipIds: [
           dto.blockingMembershipId,
+          updated.createdByMembershipId,
           ...owners.map((o) => o.membershipId),
         ],
         excludeMembershipId: tenant.membershipId,
@@ -755,10 +877,15 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         entityType: 'task',
         entityId: updated.id,
         title: `Task blocked: ${updated.title}`,
-        body: dto.reason.trim(),
+        body: `Flagged by ${actorName}: ${dto.reason.trim()}`,
         payload: {
           taskId: updated.id,
+          projectId: updated.projectId,
+          priority: updated.priority,
+          urgent: true,
           blockingMembershipId: dto.blockingMembershipId,
+          actorName,
+          route: '/tasks',
         },
       });
     }
@@ -828,6 +955,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (this.notificationsService && updated.assigneeMembershipId) {
+      const actorName = await this.getActorName(tenant);
       await this.notificationsService.createForRecipients({
         companyId,
         recipientMembershipIds: [updated.assigneeMembershipId],
@@ -836,8 +964,14 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         entityType: 'task',
         entityId: updated.id,
         title: `Blocker resolved: ${updated.title}`,
-        body: 'The dependency blocking this task has been resolved.',
-        payload: { taskId: updated.id },
+        body: `Unblocked by ${actorName}. Ready to resume work.`,
+        payload: {
+          taskId: updated.id,
+          projectId: updated.projectId,
+          priority: updated.priority,
+          actorName,
+          route: '/tasks',
+        },
       });
     }
 
@@ -879,6 +1013,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (this.notificationsService) {
+      const actorName = await this.getActorName(tenant);
       await this.notificationsService.createForRecipients({
         companyId,
         recipientMembershipIds: [
@@ -890,8 +1025,14 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         entityType: 'task',
         entityId: task.id,
         title: `New comment on: ${task.title}`,
-        body: dto.body.trim().slice(0, 120),
-        payload: { taskId: task.id },
+        body: `${actorName}: ${dto.body.trim().slice(0, 110)}`,
+        payload: {
+          taskId: task.id,
+          projectId: task.projectId,
+          priority: task.priority,
+          actorName,
+          route: '/tasks',
+        },
       });
     }
 
@@ -1254,6 +1395,32 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async getActorName(tenant: TenantContext): Promise<string> {
+    if (!tenant?.membershipId) {
+      return tenant?.isSuperAdminOverride ? 'Super Admin' : 'A teammate';
+    }
+    const membership = await this.prisma.companyMembership.findUnique({
+      where: { id: tenant.membershipId },
+      include: { user: { select: { fullName: true } } },
+    });
+    return membership?.user?.fullName?.trim() || 'A teammate';
+  }
+
+  private formatDeadlineLabel(date: Date, timeZone = 'Asia/Kolkata'): string {
+    try {
+      return new Intl.DateTimeFormat('en-IN', {
+        timeZone,
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      }).format(date);
+    } catch {
+      return date.toISOString();
+    }
+  }
+
   private mapMember(m?: MembershipWithUser | null): TaskMemberSummaryDto | null {
     if (!m) return null;
     return {
@@ -1276,6 +1443,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       description: task.description,
       notes: task.notes,
       status: task.status,
+      priority: task.priority ?? TaskPriority.NORMAL,
       originalDeadline: task.originalDeadline,
       currentDeadline: task.currentDeadline,
       wasDelayed: task.wasDelayed,

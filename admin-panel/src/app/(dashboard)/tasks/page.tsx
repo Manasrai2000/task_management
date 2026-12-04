@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Clock,
   CornerDownRight,
+  Flame,
   GitBranch,
   Link2,
   ListTodo,
@@ -63,6 +64,7 @@ import {
   RecurrenceFrequency,
   TaskDashboardResponse,
   TaskItem,
+  TaskPriority,
   TaskStatus,
   TaskTemplateItem,
 } from '@/types/api';
@@ -106,8 +108,33 @@ function statusBadgeVariant(status: TaskStatus) {
   }
 }
 
+function PriorityBadge({
+  priority,
+  showNormal = false,
+}: {
+  priority?: TaskPriority;
+  showNormal?: boolean;
+}) {
+  if (!priority || (priority === 'NORMAL' && !showNormal)) return null;
+  if (priority === 'URGENT') {
+    return (
+      <Badge variant="destructive" className="gap-0.5">
+        <Flame className="size-3" />
+        URGENT
+      </Badge>
+    );
+  }
+  if (priority === 'HIGH') {
+    return <Badge variant="warning">HIGH</Badge>;
+  }
+  if (priority === 'LOW') {
+    return <Badge variant="secondary">LOW</Badge>;
+  }
+  return <Badge variant="outline">NORMAL</Badge>;
+}
+
 export default function TasksPage() {
-  const { user } = useAuth();
+  const { user, switchCompany } = useAuth();
   const companyId = user?.activeCompany?.companyId;
   const companyName = user?.activeCompany?.companyName ?? 'Company';
 
@@ -118,13 +145,24 @@ export default function TasksPage() {
   // Filters
   const [search, setSearch] = React.useState('');
   const [projectFilter, setProjectFilter] = React.useState<string>(ALL_VALUE);
+  const [pendingDeepLink, setPendingDeepLink] = React.useState<{
+    taskId: string;
+    companyId?: string | null;
+  } | null>(null);
 
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
-    const pid = new URLSearchParams(window.location.search).get('projectId');
+    const params = new URLSearchParams(window.location.search);
+    const pid = params.get('projectId');
+    const tid = params.get('taskId');
+    const cid = params.get('companyId');
     if (pid) setProjectFilter(pid);
+    if (tid) {
+      setPendingDeepLink({ taskId: tid, companyId: cid });
+    }
   }, []);
   const [statusFilter, setStatusFilter] = React.useState<string>(ALL_VALUE);
+  const [priorityFilter, setPriorityFilter] = React.useState<string>(ALL_VALUE);
   const [assigneeFilter, setAssigneeFilter] = React.useState<string>(ALL_VALUE);
   const [blockedOnly, setBlockedOnly] = React.useState(false);
   const [delayedOnly, setDelayedOnly] = React.useState(false);
@@ -139,6 +177,7 @@ export default function TasksPage() {
   const [createTitle, setCreateTitle] = React.useState('');
   const [createDesc, setCreateDesc] = React.useState('');
   const [createNotes, setCreateNotes] = React.useState('');
+  const [createPriority, setCreatePriority] = React.useState<TaskPriority>('NORMAL');
   const [createAssigneeId, setCreateAssigneeId] = React.useState(UNASSIGNED_VALUE);
   const [createDeadline, setCreateDeadline] = React.useState(() =>
     toLocalDateTimeInput(),
@@ -189,6 +228,7 @@ export default function TasksPage() {
       params.set('includeSubtasks', 'true');
       if (projectFilter !== ALL_VALUE) params.set('projectId', projectFilter);
       if (statusFilter !== ALL_VALUE) params.set('status', statusFilter);
+      if (priorityFilter !== ALL_VALUE) params.set('priority', priorityFilter);
       if (assigneeFilter !== ALL_VALUE) params.set('assigneeMembershipId', assigneeFilter);
       if (blockedOnly) params.set('blockedOnly', 'true');
       if (delayedOnly) params.set('delayedOnly', 'true');
@@ -207,6 +247,7 @@ export default function TasksPage() {
     companyId,
     projectFilter,
     statusFilter,
+    priorityFilter,
     assigneeFilter,
     blockedOnly,
     delayedOnly,
@@ -221,24 +262,47 @@ export default function TasksPage() {
     void loadDashboard();
   }, [loadDashboard]);
 
-  async function openTaskDetail(taskId: string) {
-    if (!companyId) return;
-    try {
-      const detail = await apiRequest<TaskItem>(
-        `/companies/${companyId}/tasks/${taskId}`,
-      );
-      setActiveTask(detail);
-      setNotesDraft(detail.notes ?? '');
-      setExtendDeadlineVal(toLocalDateTimeInput(detail.currentDeadline));
-      setExtendReason('');
-      setBlockReason('');
-      const proj = projects.find((p) => p.id === detail.projectId);
-      setBlockUserId(proj?.members[0]?.membershipId ?? '');
-      setCommentBody('');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to load task details');
+  const openTaskDetail = React.useCallback(
+    async (taskId: string) => {
+      if (!companyId) return;
+      try {
+        const detail = await apiRequest<TaskItem>(
+          `/companies/${companyId}/tasks/${taskId}`,
+        );
+        setActiveTask(detail);
+        setNotesDraft(detail.notes ?? '');
+        setExtendDeadlineVal(toLocalDateTimeInput(detail.currentDeadline));
+        setExtendReason('');
+        setBlockReason('');
+        const proj = projects.find((p) => p.id === detail.projectId);
+        setBlockUserId(proj?.members[0]?.membershipId ?? '');
+        setCommentBody('');
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Failed to load task details');
+      }
+    },
+    [companyId, projects],
+  );
+
+  React.useEffect(() => {
+    if (!pendingDeepLink) return;
+    if (pendingDeepLink.companyId && pendingDeepLink.companyId !== companyId) {
+      void switchCompany(pendingDeepLink.companyId).catch(() => {
+        setPendingDeepLink(null);
+      });
+      return;
     }
-  }
+    if (!companyId) return;
+    const tid = pendingDeepLink.taskId;
+    setPendingDeepLink(null);
+    void openTaskDetail(tid);
+    if (typeof window !== 'undefined') {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.delete('taskId');
+      nextUrl.searchParams.delete('companyId');
+      window.history.replaceState({}, '', `${nextUrl.pathname}${nextUrl.search}`);
+    }
+  }, [pendingDeepLink, companyId, switchCompany, openTaskDetail]);
 
   function openCreateModal(parent?: TaskItem) {
     if (parent) {
@@ -253,6 +317,7 @@ export default function TasksPage() {
     setCreateTitle('');
     setCreateDesc('');
     setCreateNotes('');
+    setCreatePriority('NORMAL');
     setCreateAssigneeId(UNASSIGNED_VALUE);
     setCreateOpen(true);
   }
@@ -270,6 +335,7 @@ export default function TasksPage() {
           title: createTitle.trim(),
           ...(createDesc.trim() ? { description: createDesc.trim() } : {}),
           ...(createNotes.trim() ? { notes: createNotes.trim() } : {}),
+          priority: createPriority,
           assigneeMembershipId:
             createAssigneeId === UNASSIGNED_VALUE ? null : createAssigneeId,
           deadline: new Date(createDeadline).toISOString(),
@@ -320,6 +386,24 @@ export default function TasksPage() {
       await loadDashboard();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to update assignee');
+    }
+  }
+
+  async function handleChangePriority(taskId: string, priority: TaskPriority) {
+    if (!companyId) return;
+    try {
+      const updated = await apiRequest<TaskItem>(
+        `/companies/${companyId}/tasks/${taskId}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ priority }),
+        },
+      );
+      toast.success(`Priority set to ${priority}`);
+      setActiveTask(updated);
+      await loadDashboard();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update priority');
     }
   }
 
@@ -667,6 +751,7 @@ export default function TasksPage() {
                   <span className="truncate font-medium text-foreground">
                     {task.title}
                   </span>
+                  <PriorityBadge priority={task.priority} />
                   {children.length > 0 && (
                     <Badge variant="secondary">{children.length} sub</Badge>
                   )}
@@ -861,6 +946,19 @@ export default function TasksPage() {
             </SelectContent>
           </Select>
 
+          <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+            <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-[130px]">
+              <SelectValue placeholder="All Priorities" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_VALUE}>All Priorities</SelectItem>
+              <SelectItem value="URGENT">Urgent</SelectItem>
+              <SelectItem value="HIGH">High</SelectItem>
+              <SelectItem value="NORMAL">Normal</SelectItem>
+              <SelectItem value="LOW">Low</SelectItem>
+            </SelectContent>
+          </Select>
+
           <Select value={assigneeFilter} onValueChange={setAssigneeFilter}>
             <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-[155px]">
               <SelectValue placeholder="All Assignees" />
@@ -952,6 +1050,7 @@ export default function TasksPage() {
 
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
                           <span>Due: {formatDateTime(task.currentDeadline)}</span>
+                          <PriorityBadge priority={task.priority} />
                           {task.isBlocked && <Badge variant="destructive">Blocked</Badge>}
                           {children.length > 0 && (
                             <Badge variant="secondary">{children.length} sub</Badge>
@@ -1125,14 +1224,34 @@ export default function TasksPage() {
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="t-notes">Notes (optional)</Label>
-              <Input
-                id="t-notes"
-                placeholder="Initial implementation notes"
-                value={createNotes}
-                onChange={(e) => setCreateNotes(e.target.value)}
-              />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label>Priority</Label>
+                <Select
+                  value={createPriority}
+                  onValueChange={(v) => setCreatePriority(v as TaskPriority)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="LOW">Low</SelectItem>
+                    <SelectItem value="NORMAL">Normal</SelectItem>
+                    <SelectItem value="HIGH">High</SelectItem>
+                    <SelectItem value="URGENT">Urgent (High-Priority Push)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="t-notes">Notes (optional)</Label>
+                <Input
+                  id="t-notes"
+                  placeholder="Initial implementation notes"
+                  value={createNotes}
+                  onChange={(e) => setCreateNotes(e.target.value)}
+                />
+              </div>
             </div>
 
             <DialogFooter>
@@ -1164,6 +1283,7 @@ export default function TasksPage() {
                   <Badge variant={statusBadgeVariant(activeTask.status)}>
                     {activeTask.status.replace('_', ' ')}
                   </Badge>
+                  <PriorityBadge priority={activeTask.priority} showNormal />
                   {activeTask.wasDelayed && (
                     <Badge variant="warning">Delayed Classification</Badge>
                   )}
@@ -1205,7 +1325,7 @@ export default function TasksPage() {
                 )}
 
                 {/* Meta & Quick Controls */}
-                <div className="grid gap-2.5 rounded-[var(--ds-radius)] border border-border bg-secondary/30 p-2.5 sm:grid-cols-3">
+                <div className="grid gap-2.5 rounded-[var(--ds-radius)] border border-border bg-secondary/30 p-2.5 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="space-y-1">
                     <Label>Assignee</Label>
                     <Select
@@ -1222,6 +1342,26 @@ export default function TasksPage() {
                             {m.fullName}
                           </SelectItem>
                         ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label>Priority</Label>
+                    <Select
+                      value={activeTask.priority ?? 'NORMAL'}
+                      onValueChange={(val) =>
+                        void handleChangePriority(activeTask.id, val as TaskPriority)
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="LOW">Low</SelectItem>
+                        <SelectItem value="NORMAL">Normal</SelectItem>
+                        <SelectItem value="HIGH">High</SelectItem>
+                        <SelectItem value="URGENT">Urgent</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

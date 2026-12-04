@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { TaskStatus } from '@prisma/client';
+import { TaskPriority, TaskStatus } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
@@ -92,6 +92,9 @@ export class PersonalTaskCardDto {
 
   @ApiProperty({ enum: TaskStatus })
   status!: TaskStatus;
+
+  @ApiProperty({ enum: TaskPriority, example: TaskPriority.NORMAL })
+  priority!: TaskPriority;
 
   @ApiProperty()
   originalDeadline!: Date;
@@ -213,6 +216,9 @@ export class CalendarTaskItemDto {
 
   @ApiProperty({ enum: TaskStatus })
   status!: TaskStatus;
+
+  @ApiProperty({ enum: TaskPriority, example: TaskPriority.NORMAL })
+  priority!: TaskPriority;
 
   @ApiProperty()
   isBlocked!: boolean;

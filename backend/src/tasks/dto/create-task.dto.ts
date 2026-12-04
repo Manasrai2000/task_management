@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { TaskPriority } from '@prisma/client';
 import {
   IsDateString,
+  IsEnum,
   IsOptional,
   IsString,
   IsUUID,
@@ -44,6 +46,15 @@ export class CreateTaskDto {
   @IsOptional()
   @IsUUID()
   assigneeMembershipId?: string | null;
+
+  @ApiPropertyOptional({
+    enum: TaskPriority,
+    default: TaskPriority.NORMAL,
+    description: 'Task urgency level (URGENT triggers high-priority push alerts)',
+  })
+  @IsOptional()
+  @IsEnum(TaskPriority)
+  priority?: TaskPriority;
 
   @ApiProperty({
     example: '2026-12-10T17:00:00.000Z',

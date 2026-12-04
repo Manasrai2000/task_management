@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "311045060232",
+    "project_id": "sol9x-task-management",
+    "storage_bucket": "sol9x-task-management.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:311045060232:android:a658563ae0032c098e113d",
+        "android_client_info": {
+          "package_name": "com.taskflow.workspace"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9tShOwQu6zeNGfmu60W7DQp9fn9YQiY8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -30,6 +30,19 @@ enum TaskStatus {
   DELAYED
 }
 
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum PushPlatform {
+  ANDROID_FCM
+  WEB_PUSH
+  IOS_APNS
+}
+
 enum DelayReviewStatus {
   PENDING_REVIEW
   ACKNOWLEDGED
@@ -37,6 +50,10 @@ enum DelayReviewStatus {
 
 enum NotificationType {
   TASK_ASSIGNED
+  TASK_URGENT
+  TASK_STATUS_CHANGED
+  TASK_COMPLETED
+  TASK_UNASSIGNED
   COMMENT_ADDED
   DEADLINE_APPROACHING
   TASK_DELAYED
@@ -73,8 +90,10 @@ model User {
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
 
-  memberships   CompanyMembership[]
-  refreshTokens RefreshToken[]
+  memberships            CompanyMembership[]
+  refreshTokens          RefreshToken[]
+  pushDevices            PushDevice[]
+  notificationPreference NotificationPreference?
 
   @@map("users")
 }
@@ -238,10 +257,11 @@ model Task {
   title                 String
   description           String?
   notes                 String?
-  assigneeMembershipId  String?    @map("assignee_membership_id")
-  createdByMembershipId String?    @map("created_by_membership_id")
-  status                TaskStatus @default(UNASSIGNED)
-  originalDeadline      DateTime   @map("original_deadline")
+  assigneeMembershipId  String?      @map("assignee_membership_id")
+  createdByMembershipId String?      @map("created_by_membership_id")
+  status                TaskStatus   @default(UNASSIGNED)
+  priority              TaskPriority @default(NORMAL)
+  originalDeadline      DateTime     @map("original_deadline")
   currentDeadline       DateTime   @map("current_deadline")
   wasDelayed            Boolean    @default(false) @map("was_delayed")
   delayedAt             DateTime?  @map("delayed_at")
@@ -269,6 +289,7 @@ model Task {
   @@index([companyId, projectId, status])
   @@index([companyId, assigneeMembershipId, status])
   @@index([companyId, status, originalDeadline])
+  @@index([companyId, priority, status])
   @@index([parentTaskId])
   @@map("tasks")
 }
@@ -403,6 +424,7 @@ model TaskTemplate {
   title                       String
   description                 String?
   notes                       String?
+  priority                    TaskPriority        @default(NORMAL)
   recurrenceFrequency         RecurrenceFrequency @default(NONE) @map("recurrence_frequency")
   dueOffsetDays               Int                 @default(3) @map("due_offset_days")
   nextRunAt                   DateTime?           @map("next_run_at")
@@ -441,4 +463,40 @@ model TaskAttachment {
 
   @@index([taskId, createdAt])
   @@map("task_attachments")
+}
+
+model PushDevice {
+  id          String       @id @default(uuid())
+  userId      String       @map("user_id")
+  platform    PushPlatform
+  fcmToken    String?      @unique @map("fcm_token")
+  endpoint    String?      @unique
+  p256dh      String?
+  auth        String?
+  deviceLabel String?      @map("device_label")
+  userAgent   String?      @map("user_agent")
+  isActive    Boolean      @default(true) @map("is_active")
+  lastUsedAt  DateTime     @default(now()) @map("last_used_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive, platform])
+  @@map("push_devices")
+}
+
+model NotificationPreference {
+  id             String   @id @default(uuid())
+  userId         String   @unique @map("user_id")
+  pushEnabled    Boolean  @default(true) @map("push_enabled")
+  webPushEnabled Boolean  @default(true) @map("web_push_enabled")
+  urgentOnly     Boolean  @default(false) @map("urgent_only")
+  mutedTypes     Json?    @map("muted_types")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
 }

@@ -3,3 +3,6 @@ dist/
 .env
 *.log
 coverage/
+
+*-firebase-adminsdk-*.json
+firebase-service-account*.json

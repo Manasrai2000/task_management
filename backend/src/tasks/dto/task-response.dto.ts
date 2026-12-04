@@ -1,5 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { AttachmentStatus, DelayReviewStatus, TaskStatus } from '@prisma/client';
+import {
+  AttachmentStatus,
+  DelayReviewStatus,
+  TaskPriority,
+  TaskStatus,
+} from '@prisma/client';
 
 export class TaskMemberSummaryDto {
   @ApiProperty({ format: 'uuid' })
@@ -202,6 +207,9 @@ export class TaskItemDto {
 
   @ApiProperty({ enum: TaskStatus, example: TaskStatus.IN_PROGRESS })
   status!: TaskStatus;
+
+  @ApiProperty({ enum: TaskPriority, example: TaskPriority.NORMAL })
+  priority!: TaskPriority;
 
   @ApiProperty()
   originalDeadline!: Date;

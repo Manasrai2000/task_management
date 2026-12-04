@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell, BellRing, CheckCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,15 +17,14 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { API_BASE_URL, apiRequest } from '@/lib/api-client';
 import { authStorage } from '@/lib/auth-storage';
+import {
+  getWebPushPermissionState,
+  resolveNotificationRoute,
+  subscribeWebPush,
+} from '@/lib/push-client';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import { NotificationItem, NotificationsListResponse } from '@/types/api';
-
-function resolveRoute(item: NotificationItem): string {
-  if (item.entityType === 'delay_reason') return '/delay-reviews';
-  if (item.entityType === 'daily_summary') return '/my-work';
-  return '/tasks';
-}
 
 function formatTimeAgo(iso: string): string {
   const diffMin = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
@@ -44,7 +43,14 @@ export function NotificationBell() {
   const [unreadCount, setUnreadCount] = React.useState(0);
   const [items, setItems] = React.useState<NotificationItem[]>([]);
   const [ringKey, setRingKey] = React.useState(0);
+  const [showEnableWebPush, setShowEnableWebPush] = React.useState(false);
   const prevUnreadRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    void getWebPushPermissionState().then((s) => {
+      setShowEnableWebPush(s.supported && !s.subscribed && s.permission !== 'denied');
+    });
+  }, []);
 
   React.useEffect(() => {
     window.dispatchEvent(
@@ -125,8 +131,14 @@ export function NotificationBell() {
         .catch(() => {});
     }
 
+    const handleRefreshEvent = () => {
+      void loadNotifications();
+    };
+    window.addEventListener('taskflow:refresh-notifications', handleRefreshEvent);
+
     return () => {
       window.clearInterval(interval);
+      window.removeEventListener('taskflow:refresh-notifications', handleRefreshEvent);
       controller.abort();
     };
   }, [companyId, loadNotifications]);
@@ -147,7 +159,7 @@ export function NotificationBell() {
         // Ignore read error
       }
     }
-    router.push(resolveRoute(item));
+    router.push(resolveNotificationRoute(item));
   }
 
   async function handleMarkAllRead() {
@@ -209,6 +221,30 @@ export function NotificationBell() {
           )}
         </div>
         <DropdownMenuSeparator />
+        {showEnableWebPush && (
+          <div className="mx-1.5 my-1 flex items-center justify-between gap-2 rounded-[var(--ds-radius-sm)] border border-primary/25 bg-accent/60 px-2 py-1.5 text-[10px]">
+            <span className="flex items-center gap-1 font-medium text-foreground">
+              <BellRing className="size-3 text-primary" />
+              Desktop push alerts off
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                void subscribeWebPush(true).then((res) => {
+                  if (res.ok) {
+                    setShowEnableWebPush(false);
+                    toast.success('Browser push notifications enabled');
+                  } else {
+                    toast.error(res.reason || 'Unable to enable push');
+                  }
+                });
+              }}
+              className="cursor-pointer rounded bg-primary px-2 py-0.5 font-semibold text-primary-foreground"
+            >
+              Enable
+            </button>
+          </div>
+        )}
         {items.length === 0 ? (
           <div className="px-3 py-5 text-center text-[11px] text-muted-foreground">
             You&apos;re all caught up.

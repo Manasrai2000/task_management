@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
+import { TaskPriority } from '@prisma/client';
+import { IsEnum, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
 
 export class UpdateTaskDto {
   @ApiPropertyOptional({ example: 'Implement JWT rotation guard v2' })
@@ -17,6 +18,11 @@ export class UpdateTaskDto {
   @IsOptional()
   @IsString()
   notes?: string | null;
+
+  @ApiPropertyOptional({ enum: TaskPriority })
+  @IsOptional()
+  @IsEnum(TaskPriority)
+  priority?: TaskPriority;
 
   @ApiPropertyOptional({
     format: 'uuid',
