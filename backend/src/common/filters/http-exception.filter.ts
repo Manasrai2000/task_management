@@ -6,6 +6,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { sol9xLogger } from '../logger/sol9x-logger';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -29,6 +30,32 @@ export class HttpExceptionFilter implements ExceptionFilter {
         message = (body.message as string | string[]) ?? exception.message;
         error = (body.error as string) ?? exception.name;
       }
+    }
+
+    const reqWithUser = request as Request & { user?: { sub?: string; id?: string } };
+    const userId = reqWithUser.user?.sub ?? reqWithUser.user?.id;
+    const requestId =
+      (request.headers['x-request-id'] as string | undefined) ?? undefined;
+    const msgText = Array.isArray(message) ? message.join(', ') : message;
+
+    if (status >= 500) {
+      sol9xLogger.error(`${request.method} ${request.url} -> ${status}: ${msgText}`, exception, {
+        httpMethod: request.method,
+        endpoint: request.url,
+        statusCode: status,
+        userId,
+        requestId,
+        errorType: error,
+      });
+    } else {
+      sol9xLogger.warn(`${request.method} ${request.url} -> ${status}: ${msgText}`, {
+        httpMethod: request.method,
+        endpoint: request.url,
+        statusCode: status,
+        userId,
+        requestId,
+        errorType: error,
+      });
     }
 
     response.status(status).json({

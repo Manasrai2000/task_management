@@ -1,6 +1,7 @@
 import { AuthResponse } from '@/types/api';
 import { authStorage } from './auth-storage';
 import { loadingBus } from './loading-bus';
+import { sol9xFrontendLogger } from './sol9x-logger';
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
@@ -131,10 +132,32 @@ export async function apiRequest<T>(
           ? rawMessage
           : `Request failed with status ${response.status}`;
 
+      if (response.status >= 500) {
+        sol9xFrontendLogger.error(`Backend API returned ${response.status} on ${options.method ?? 'GET'} ${path}`, undefined, {
+          httpMethod: options.method ?? 'GET',
+          endpoint: path,
+          statusCode: response.status,
+          errorType: 'BackendServerError',
+        });
+      }
+
       throw new ApiError(message, response.status, parsed);
     }
 
     return parsed as T;
+  } catch (err) {
+    if (!(err instanceof ApiError)) {
+      sol9xFrontendLogger.error(
+        `Backend API unreachable on ${options.method ?? 'GET'} ${path}`,
+        err,
+        {
+          httpMethod: options.method ?? 'GET',
+          endpoint: path,
+          errorType: 'BackendUnreachableError',
+        },
+      );
+    }
+    throw err;
   } finally {
     release();
   }

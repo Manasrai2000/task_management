@@ -4,6 +4,9 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { HttpLoggingInterceptor } from './common/interceptors/http-logging.interceptor';
+import { sol9xLogger } from './common/logger/sol9x-logger';
 
 export function configureApp(app: INestApplication): void {
   app.use(helmet());
@@ -22,6 +25,9 @@ export function configureApp(app: INestApplication): void {
       transformOptions: { enableImplicitConversion: true },
     }),
   );
+
+  app.useGlobalFilters(new HttpExceptionFilter());
+  app.useGlobalInterceptors(new HttpLoggingInterceptor());
 }
 
 export function buildSwaggerDocument(app: INestApplication) {
@@ -63,6 +69,15 @@ export function buildSwaggerDocument(app: INestApplication) {
 }
 
 async function bootstrap(): Promise<void> {
+  sol9xLogger.setContext('task-api', 'backend');
+
+  process.on('unhandledRejection', (reason) => {
+    sol9xLogger.fatal('Unhandled Promise Rejection in API', reason);
+  });
+  process.on('uncaughtException', (err) => {
+    sol9xLogger.fatal('Uncaught Exception in API', err);
+  });
+
   const app = await NestFactory.create(AppModule);
   configureApp(app);
 
