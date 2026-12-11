@@ -15,7 +15,16 @@ export function configureApp(app: INestApplication): void {
     credentials: true,
   });
 
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', {
+    exclude: [
+      'internal/integrations/token',
+      'internal/integrations/users',
+      'internal/integrations/tasks',
+      'api/v1/internal/integrations/token',
+      'api/v1/internal/integrations/users',
+      'api/v1/internal/integrations/tasks',
+    ],
+  });
 
   app.useGlobalPipes(
     new ValidationPipe({
@@ -62,6 +71,7 @@ export function buildSwaggerDocument(app: INestApplication) {
     .addTag('Analytics', 'Overdue reports, performance metrics & employee ranking (Admin only)')
     .addTag('Personal Workspace', 'Personal Dashboard & Calendar View')
     .addTag('Notifications', 'In-app notifications, SSE stream & Daily Task Summary Report')
+    .addTag('Integrations (Internal)', 'Server-to-server OAuth integration endpoints (Lead Generation)')
     .addTag('Platform (Super Admin)', 'Cross-company overview, global users & health checks')
     .build();
 

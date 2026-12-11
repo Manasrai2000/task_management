@@ -11,6 +11,7 @@ import { MailModule } from './common/mail/mail.module';
 import { CompaniesModule } from './companies/companies.module';
 import { validateEnv } from './config/env.validation';
 import { DelayReviewsModule } from './delay-reviews/delay-reviews.module';
+import { IntegrationsModule } from './integrations/integrations.module';
 import { MeModule } from './me/me.module';
 import { MembershipsModule } from './memberships/memberships.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -45,6 +46,7 @@ import { TasksModule } from './tasks/tasks.module';
     MeModule,
     NotificationsModule,
     PushModule,
+    IntegrationsModule,
     PlatformModule,
   ],
   providers: [

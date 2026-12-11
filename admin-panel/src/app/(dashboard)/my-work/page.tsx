@@ -631,7 +631,14 @@ export default function MyWorkPage() {
                   <TableBody>
                     {data!.myTasks.map((t) => (
                       <TableRow key={t.id}>
-                        <TableCell className="font-medium">{t.title}</TableCell>
+                        <TableCell className="font-medium">
+                          <Link
+                            href={`/tasks?taskId=${encodeURIComponent(t.id)}`}
+                            className="text-primary hover:underline"
+                          >
+                            {t.title}
+                          </Link>
+                        </TableCell>
                         <TableCell className="text-muted-foreground">
                           {t.project.name}
                         </TableCell>

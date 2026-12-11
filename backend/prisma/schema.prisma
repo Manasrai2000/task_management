@@ -111,10 +111,11 @@ model Company {
   projects      Project[]
   tasks         Task[]
   delayReasons  TaskDelayReason[]
-  notifications Notification[]
-  dependencies  TaskDependency[]
-  templates     TaskTemplate[]
-  attachments   TaskAttachment[]
+  notifications      Notification[]
+  dependencies       TaskDependency[]
+  templates          TaskTemplate[]
+  attachments        TaskAttachment[]
+  integrationClients IntegrationClient[]
 
   @@map("companies")
 }
@@ -211,11 +212,12 @@ model Project {
   createdAt             DateTime      @default(now()) @map("created_at")
   updatedAt             DateTime      @updatedAt @map("updated_at")
 
-  company   Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  owners    ProjectOwner[]
-  members   ProjectMember[]
-  tasks     Task[]
-  templates TaskTemplate[]
+  company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  owners             ProjectOwner[]
+  members            ProjectMember[]
+  tasks              Task[]
+  templates          TaskTemplate[]
+  integrationClients IntegrationClient[]
 
   @@index([companyId, status])
   @@map("projects")
@@ -266,9 +268,11 @@ model Task {
   wasDelayed            Boolean    @default(false) @map("was_delayed")
   delayedAt             DateTime?  @map("delayed_at")
   completedAt           DateTime?  @map("completed_at")
-  isBlocked              Boolean    @default(false) @map("is_blocked")
-  deadlineWarningSentFor DateTime?  @map("deadline_warning_sent_for")
-  version                Int        @default(1)
+  isBlocked              Boolean      @default(false) @map("is_blocked")
+  deadlineWarningSentFor DateTime?    @map("deadline_warning_sent_for")
+  externalAssignmentId   String?      @unique @map("external_assignment_id")
+  leadId                 String?      @map("lead_id")
+  version                Int          @default(1)
   createdAt             DateTime   @default(now()) @map("created_at")
   updatedAt             DateTime   @updatedAt @map("updated_at")
 
@@ -290,6 +294,7 @@ model Task {
   @@index([companyId, assigneeMembershipId, status])
   @@index([companyId, status, originalDeadline])
   @@index([companyId, priority, status])
+  @@index([companyId, leadId])
   @@index([parentTaskId])
   @@map("tasks")
 }
@@ -499,4 +504,25 @@ model NotificationPreference {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("notification_preferences")
+}
+
+model IntegrationClient {
+  id               String       @id @default(uuid())
+  clientId         String       @unique @map("client_id")
+  name             String
+  clientSecretHash String       @map("client_secret_hash")
+  companyId        String       @map("company_id")
+  defaultProjectId String?      @map("default_project_id")
+  allowedScopes    String[]     @map("allowed_scopes")
+  audience         String       @default("task-management-integrations")
+  status           RecordStatus @default(ACTIVE)
+  lastUsedAt       DateTime?    @map("last_used_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  defaultProject Project? @relation(fields: [defaultProjectId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, status])
+  @@map("integration_clients")
 }

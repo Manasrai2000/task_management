@@ -1450,6 +1450,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       delayedAt: task.delayedAt,
       completedAt: task.completedAt,
       isBlocked: task.isBlocked,
+      externalAssignmentId: task.externalAssignmentId ?? null,
+      leadId: task.leadId ?? null,
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,
       project: task.project,

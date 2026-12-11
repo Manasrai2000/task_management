@@ -285,6 +285,8 @@ export interface TaskItem {
   delayedAt: string | null;
   completedAt: string | null;
   isBlocked: boolean;
+  externalAssignmentId?: string | null;
+  leadId?: string | null;
   createdAt: string;
   updatedAt: string;
   project: { id: string; name: string };

@@ -229,6 +229,12 @@ export class TaskItemDto {
   @ApiProperty({ example: false })
   isBlocked!: boolean;
 
+  @ApiPropertyOptional({ nullable: true })
+  externalAssignmentId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  leadId?: string | null;
+
   @ApiProperty()
   createdAt!: Date;
 

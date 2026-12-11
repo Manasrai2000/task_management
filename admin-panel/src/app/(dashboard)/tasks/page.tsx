@@ -1290,6 +1290,11 @@ export default function TasksPage() {
                   {activeTask.isBlocked && (
                     <Badge variant="destructive">Blocked</Badge>
                   )}
+                  {activeTask.leadId && (
+                    <Badge variant="outline" className="font-mono text-[10px]">
+                      Lead: {activeTask.leadId}
+                    </Badge>
+                  )}
                   <span className="text-[11px] text-muted-foreground">
                     {activeTask.project.name}
                   </span>
