@@ -519,6 +519,25 @@ export interface PushTestResponse {
   totalDevices: number;
 }
 
+export interface IntegrationClientSummary {
+  id: string;
+  clientId: string;
+  name: string;
+  companyId: string;
+  companyName?: string;
+  defaultProjectId: string | null;
+  allowedScopes: string[];
+  audience: string;
+  status: RecordStatus;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
+export interface IntegrationClientCredentials extends IntegrationClientSummary {
+  clientSecret: string;
+  tokenEndpoint: string;
+}
+
 export interface NotificationItem {
   id: string;
   companyId: string;

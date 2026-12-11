@@ -15,6 +15,7 @@ import {
   Monitor,
   Moon,
   Network,
+  Plug,
   Settings,
   Settings2,
   ShieldCheck,
@@ -143,6 +144,12 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
       href: '/roles',
       label: 'Roles & Matrix',
       icon: ShieldCheck,
+      visible: isSuperAdmin,
+    },
+    {
+      href: '/integrations',
+      label: 'Integrations',
+      icon: Plug,
       visible: isSuperAdmin,
     },
     {
