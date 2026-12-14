@@ -62,4 +62,13 @@ export class CreateTaskDto {
   })
   @IsDateString()
   deadline!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description: 'Optional Lead UUID to link this task to a CRM Lead',
+  })
+  @IsOptional()
+  @IsUUID()
+  leadId?: string | null;
 }

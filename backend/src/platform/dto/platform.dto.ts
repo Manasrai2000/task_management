@@ -102,6 +102,12 @@ export class PlatformUserMembershipDto {
 
   @ApiProperty({ enum: RecordStatus })
   status!: RecordStatus;
+
+  @ApiProperty({ type: [String], default: [] })
+  crmPermissions!: string[];
+
+  @ApiPropertyOptional({ nullable: true })
+  crmPreset?: string | null;
 }
 
 export class PlatformUserItemDto {

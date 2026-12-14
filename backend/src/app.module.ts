@@ -9,9 +9,12 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { MailModule } from './common/mail/mail.module';
 import { CompaniesModule } from './companies/companies.module';
+import { CrmReportsModule } from './crm-reports/crm-reports.module';
 import { validateEnv } from './config/env.validation';
 import { DelayReviewsModule } from './delay-reviews/delay-reviews.module';
+import { EventsModule } from './events/events.module';
 import { IntegrationsModule } from './integrations/integrations.module';
+import { LeadsModule } from './leads/leads.module';
 import { MeModule } from './me/me.module';
 import { MembershipsModule } from './memberships/memberships.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -47,6 +50,9 @@ import { TasksModule } from './tasks/tasks.module';
     NotificationsModule,
     PushModule,
     IntegrationsModule,
+    LeadsModule,
+    EventsModule,
+    CrmReportsModule,
     PlatformModule,
   ],
   providers: [

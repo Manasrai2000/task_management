@@ -28,4 +28,5 @@ export interface TenantContext {
   membershipId: string | null;
   companyRole: CompanyRole | null;
   isSuperAdminOverride: boolean;
+  crmPermissions: string[];
 }

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { BrandLogo } from '@/components/brand/brand-logo';
 import { Button } from '@/components/ui/button';
 import { CompanySwitcher } from './company-switcher';
+import { GlobalSearch } from './global-search';
 import { NotificationBell } from './notification-bell';
 import { UserMenu } from './user-menu';
 
@@ -29,6 +30,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
         </div>
 
         <div className="flex items-center gap-1.5">
+          <GlobalSearch />
           <NotificationBell />
           <UserMenu />
         </div>

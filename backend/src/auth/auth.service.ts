@@ -9,6 +9,7 @@ import { JwtService } from '@nestjs/jwt';
 import { CompanyRole, RecordStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { createHash, randomUUID } from 'crypto';
+import { resolveEffectiveCrmPermissions } from '../common/constants/crm-permissions.constants';
 import { resolveCompanyCapabilities } from '../common/constants/roles.constants';
 import { AuthenticatedUser, JwtPayload } from '../common/interfaces/auth-context.interface';
 import { PrismaService } from '../prisma/prisma.service';
@@ -267,6 +268,11 @@ export class AuthService {
       designation: m.designation,
       status: m.status,
       joinedAt: m.joinedAt,
+      crmPermissions: resolveEffectiveCrmPermissions({
+        isSuperAdmin: user.isSuperAdmin,
+        crmPermissions: m.crmPermissions,
+      }),
+      crmPreset: m.crmPreset,
       manager: m.manager
         ? {
             membershipId: m.manager.id,
@@ -326,6 +332,11 @@ export class AuthService {
             isSuperAdmin,
             companyRole: matched.role,
           }),
+          crmPermissions: resolveEffectiveCrmPermissions({
+            isSuperAdmin,
+            crmPermissions: matched.crmPermissions,
+          }),
+          crmPreset: isSuperAdmin ? 'ADMIN' : matched.crmPreset ?? null,
         };
       }
 
@@ -346,6 +357,8 @@ export class AuthService {
           designation: null,
           isSuperAdminOverride: true,
           capabilities: resolveCompanyCapabilities({ isSuperAdmin: true }),
+          crmPermissions: resolveEffectiveCrmPermissions({ isSuperAdmin: true }),
+          crmPreset: 'ADMIN',
         };
       }
 
@@ -369,6 +382,11 @@ export class AuthService {
           isSuperAdmin,
           companyRole: primary.role,
         }),
+        crmPermissions: resolveEffectiveCrmPermissions({
+          isSuperAdmin,
+          crmPermissions: primary.crmPermissions,
+        }),
+        crmPreset: isSuperAdmin ? 'ADMIN' : primary.crmPreset ?? null,
       };
     }
 
@@ -390,6 +408,8 @@ export class AuthService {
         designation: null,
         isSuperAdminOverride: true,
         capabilities: resolveCompanyCapabilities({ isSuperAdmin: true }),
+        crmPermissions: resolveEffectiveCrmPermissions({ isSuperAdmin: true }),
+        crmPreset: 'ADMIN',
       };
     }
 

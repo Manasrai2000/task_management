@@ -63,6 +63,46 @@ enum NotificationType {
   DELAY_REASON_SUBMITTED
   DELAY_REASON_ACKNOWLEDGED
   DAILY_TASK_SUMMARY
+  LEAD_ASSIGNED
+  LEAD_TRANSFERRED
+  LEAD_CO_ASSIGNED
+  LEAD_STATUS_CHANGED
+  LEAD_FOLLOWUP_DUE
+  EVENT_UPDATED
+}
+
+enum LeadSource {
+  WEB
+  REFERRAL
+  EVENT
+  OUTBOUND
+  ADS
+  OTHER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL
+  WON
+  LOST
+  ARCHIVED
+}
+
+enum EventType {
+  WEBINAR
+  CONFERENCE
+  MEETUP
+  INTERNAL
+  EXHIBITION
+}
+
+enum EventStatus {
+  UPCOMING
+  LIVE
+  PAST
+  CANCELLED
 }
 
 enum RecurrenceFrequency {
@@ -116,6 +156,9 @@ model Company {
   templates          TaskTemplate[]
   attachments        TaskAttachment[]
   integrationClients IntegrationClient[]
+  leads              Lead[]
+  leadFiles          LeadFile[]
+  events             Event[]
 
   @@map("companies")
 }
@@ -133,6 +176,10 @@ model CompanySettings {
   dailySummaryHour                 Int     @default(8) @map("daily_summary_hour")
   slackWebhookUrl                  String? @map("slack_webhook_url")
   emailDigestEnabled               Boolean @default(false) @map("email_digest_enabled")
+  currency                         String  @default("INR")
+  leadAutoAssign                   Boolean @default(false) @map("lead_auto_assign")
+  notifyOnLeadAssignment           Boolean @default(true) @map("notify_on_lead_assignment")
+  defaultLeadProjectId             String? @map("default_lead_project_id")
   createdAt                        DateTime @default(now()) @map("created_at")
   updatedAt                        DateTime @updatedAt @map("updated_at")
 
@@ -148,6 +195,8 @@ model CompanyMembership {
   role                CompanyRole  @default(EMPLOYEE)
   designation         String?
   managerMembershipId String?      @map("manager_membership_id")
+  crmPermissions      String[]     @default([]) @map("crm_permissions")
+  crmPreset           String?      @map("crm_preset")
   status              RecordStatus @default(ACTIVE)
   joinedAt            DateTime     @default(now()) @map("joined_at")
   deactivatedAt       DateTime?    @map("deactivated_at")
@@ -174,6 +223,14 @@ model CompanyMembership {
   defaultTemplates    TaskTemplate[]    @relation("TemplateDefaultAssignee")
   uploadedAttachments TaskAttachment[]  @relation("AttachmentUploader")
   createdDependencies TaskDependency[]  @relation("DependencyCreator")
+  ownedLeads          Lead[]            @relation("LeadOwner")
+  coAssignedLeads     LeadCoAssignee[]
+  leadNotes           LeadNote[]
+  leadMeetingNotes    LeadMeetingNote[]
+  uploadedLeadFiles   LeadFile[]
+  createdLeadFollowUps LeadFollowUp[]
+  leadActivities      LeadActivity[]
+  ownedEvents         Event[]           @relation("EventOwner")
 
   @@unique([companyId, userId])
   @@index([userId, status])
@@ -282,6 +339,7 @@ model Task {
   subTasks   Task[]             @relation("SubTasks")
   assignee   CompanyMembership? @relation("TaskAssignee", fields: [assigneeMembershipId], references: [id], onDelete: SetNull)
   createdBy  CompanyMembership? @relation("TaskCreator", fields: [createdByMembershipId], references: [id], onDelete: SetNull)
+  lead       Lead?              @relation(fields: [leadId], references: [id], onDelete: SetNull)
   extensions    TaskExtension[]
   blocks        TaskBlock[]
   comments      TaskComment[]
@@ -525,4 +583,168 @@ model IntegrationClient {
 
   @@index([companyId, status])
   @@map("integration_clients")
+}
+
+model Event {
+  id                String      @id @default(uuid())
+  companyId         String      @map("company_id")
+  ownerMembershipId String?     @map("owner_membership_id")
+  name              String
+  description       String?
+  type              EventType   @default(WEBINAR)
+  status            EventStatus @default(UPCOMING)
+  location          String?
+  startsAt          DateTime    @map("starts_at")
+  endsAt            DateTime?   @map("ends_at")
+  capacity          Int         @default(0)
+  attendees         Int         @default(0)
+  interestedCount   Int         @default(0) @map("interested_count")
+  finalizedCount    Int         @default(0) @map("finalized_count")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  company Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  owner   CompanyMembership? @relation("EventOwner", fields: [ownerMembershipId], references: [id], onDelete: SetNull)
+  leads   Lead[]
+
+  @@index([companyId, status, startsAt])
+  @@map("events")
+}
+
+model Lead {
+  id                 String     @id @default(uuid())
+  companyId          String     @map("company_id")
+  eventId            String?    @map("event_id")
+  name               String
+  email              String?
+  phone              String?
+  countryCode        String?    @map("country_code")
+  country            String?
+  state              String?
+  companyName        String?    @map("company_name")
+  eventName          String?    @map("event_name")
+  source             LeadSource @default(WEB)
+  status             LeadStatus @default(NEW)
+  value              Decimal?   @db.Decimal(14, 2)
+  currency           String     @default("INR")
+  ownerMembershipId  String?    @map("owner_membership_id")
+  alternativeContact Json?      @map("alternative_contact")
+  isArchived         Boolean    @default(false) @map("is_archived")
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @updatedAt @map("updated_at")
+
+  company      Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  event        Event?             @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  owner        CompanyMembership? @relation("LeadOwner", fields: [ownerMembershipId], references: [id], onDelete: SetNull)
+  coAssignees  LeadCoAssignee[]
+  notes        LeadNote[]
+  meetingNotes LeadMeetingNote[]
+  files        LeadFile[]
+  followUps    LeadFollowUp[]
+  activities   LeadActivity[]
+  tasks        Task[]
+
+  @@index([companyId, isArchived, status])
+  @@index([companyId, source])
+  @@index([companyId, ownerMembershipId])
+  @@index([companyId, email])
+  @@index([eventId])
+  @@map("leads")
+}
+
+model LeadCoAssignee {
+  id           String   @id @default(uuid())
+  leadId       String   @map("lead_id")
+  membershipId String   @map("membership_id")
+  assignedAt   DateTime @default(now()) @map("assigned_at")
+
+  lead       Lead              @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  membership CompanyMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@unique([leadId, membershipId])
+  @@index([membershipId])
+  @@map("lead_co_assignees")
+}
+
+model LeadNote {
+  id                 String   @id @default(uuid())
+  leadId             String   @map("lead_id")
+  authorMembershipId String?  @map("author_membership_id")
+  text               String
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  lead   Lead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  author CompanyMembership? @relation(fields: [authorMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, createdAt])
+  @@map("lead_notes")
+}
+
+model LeadMeetingNote {
+  id                 String   @id @default(uuid())
+  leadId             String   @map("lead_id")
+  authorMembershipId String?  @map("author_membership_id")
+  title              String
+  transcript         String
+  heldAt             DateTime @default(now()) @map("held_at")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  lead   Lead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  author CompanyMembership? @relation(fields: [authorMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, heldAt])
+  @@map("lead_meeting_notes")
+}
+
+model LeadFile {
+  id                     String   @id @default(uuid())
+  companyId              String   @map("company_id")
+  leadId                 String   @map("lead_id")
+  uploadedByMembershipId String?  @map("uploaded_by_membership_id")
+  fileName               String   @map("file_name")
+  originalName           String   @map("original_name")
+  mimeType               String   @map("mime_type")
+  sizeBytes              Int      @default(0) @map("size_bytes")
+  storagePath            String   @map("storage_path")
+  createdAt              DateTime @default(now()) @map("created_at")
+
+  company    Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  lead       Lead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  uploadedBy CompanyMembership? @relation(fields: [uploadedByMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, createdAt])
+  @@map("lead_files")
+}
+
+model LeadFollowUp {
+  id                    String    @id @default(uuid())
+  leadId                String    @map("lead_id")
+  createdByMembershipId String?   @map("created_by_membership_id")
+  scheduledAt           DateTime  @map("scheduled_at")
+  note                  String
+  completedAt           DateTime? @map("completed_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+
+  lead      Lead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  createdBy CompanyMembership? @relation(fields: [createdByMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, scheduledAt])
+  @@map("lead_follow_ups")
+}
+
+model LeadActivity {
+  id                String   @id @default(uuid())
+  leadId            String   @map("lead_id")
+  actorMembershipId String?  @map("actor_membership_id")
+  actorName         String   @map("actor_name")
+  type              String
+  message           String
+  meta              Json?
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  lead  Lead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actor CompanyMembership? @relation(fields: [actorMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, createdAt])
+  @@map("lead_activities")
 }

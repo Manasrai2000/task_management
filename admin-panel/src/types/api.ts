@@ -28,6 +28,8 @@ export interface UserMembershipProfile {
   status: RecordStatus;
   joinedAt: string;
   manager: ManagerSummary | null;
+  crmPermissions?: string[];
+  crmPreset?: string | null;
 }
 
 export interface ActiveCompanyContext {
@@ -40,6 +42,8 @@ export interface ActiveCompanyContext {
   designation: string | null;
   isSuperAdminOverride: boolean;
   capabilities: string[];
+  crmPermissions?: string[];
+  crmPreset?: string | null;
 }
 
 export interface UserProfile {
@@ -79,6 +83,10 @@ export interface CompanySettings {
   dailySummaryHour: number;
   slackWebhookUrl?: string | null;
   emailDigestEnabled?: boolean;
+  currency?: string;
+  leadAutoAssign?: boolean;
+  notifyOnLeadAssignment?: boolean;
+  defaultLeadProjectId?: string | null;
 }
 
 export interface Company {
@@ -118,6 +126,8 @@ export interface CompanyMembershipItem {
   deactivatedAt: string | null;
   user: MemberUserSummary;
   manager?: MemberManagerInfo | null;
+  crmPermissions?: string[];
+  crmPreset?: string | null;
 }
 
 export interface PermissionMatrixEntry {
@@ -593,6 +603,8 @@ export interface PlatformUserMembership {
   companyName: string;
   role: CompanyRole;
   status: RecordStatus;
+  crmPermissions?: string[];
+  crmPreset?: string | null;
 }
 
 export interface PlatformUserItem {
@@ -619,4 +631,199 @@ export interface TaskDashboardSummary {
 export interface TaskDashboardResponse {
   summary: TaskDashboardSummary;
   tasks: TaskItem[];
+}
+
+export type LeadSource = 'WEB' | 'REFERRAL' | 'EVENT' | 'OUTBOUND' | 'ADS' | 'OTHER';
+export type LeadStatus =
+  | 'NEW'
+  | 'CONTACTED'
+  | 'QUALIFIED'
+  | 'PROPOSAL'
+  | 'WON'
+  | 'LOST'
+  | 'ARCHIVED';
+export type EventType =
+  | 'WEBINAR'
+  | 'CONFERENCE'
+  | 'MEETUP'
+  | 'INTERNAL'
+  | 'EXHIBITION';
+export type EventStatus = 'UPCOMING' | 'LIVE' | 'PAST' | 'CANCELLED';
+
+export interface LeadMemberRef {
+  id: string;
+  designation: string | null;
+  user: {
+    id: string;
+    fullName: string;
+    email: string;
+  };
+}
+
+export interface LeadItem {
+  id: string;
+  companyId: string;
+  eventId: string | null;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  countryCode: string | null;
+  country: string | null;
+  state: string | null;
+  companyName: string | null;
+  eventName: string | null;
+  source: LeadSource;
+  status: LeadStatus;
+  value: number | null;
+  currency: string;
+  ownerMembershipId: string | null;
+  alternativeContact?: { name?: string; email?: string; phone?: string } | null;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+  owner: LeadMemberRef | null;
+  coAssignees: Array<{ id: string; membershipId: string; membership: LeadMemberRef }>;
+  event: { id: string; name: string; status?: EventStatus; startsAt?: string } | null;
+  _count?: { tasks: number; notes: number; followUps: number };
+}
+
+export interface LeadsListResponse {
+  items: LeadItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface LeadDetailResponse extends LeadItem {
+  notes: Array<{
+    id: string;
+    text: string;
+    createdAt: string;
+    author: LeadMemberRef | null;
+  }>;
+  meetingNotes: Array<{
+    id: string;
+    title: string;
+    transcript: string;
+    heldAt: string;
+    createdAt: string;
+    author: LeadMemberRef | null;
+  }>;
+  files: Array<{
+    id: string;
+    fileName: string;
+    originalName: string;
+    mimeType: string;
+    sizeBytes: number;
+    createdAt: string;
+    uploadedBy: LeadMemberRef | null;
+  }>;
+  followUps: Array<{
+    id: string;
+    scheduledAt: string;
+    note: string;
+    completedAt: string | null;
+    createdAt: string;
+    createdBy: LeadMemberRef | null;
+  }>;
+  activities: Array<{
+    id: string;
+    actorName: string;
+    type: string;
+    message: string;
+    createdAt: string;
+  }>;
+  tasks: Array<{
+    id: string;
+    title: string;
+    status: TaskStatus;
+    priority: TaskPriority;
+    currentDeadline: string;
+    isBlocked: boolean;
+    project: { id: string; name: string } | null;
+    assignee: LeadMemberRef | null;
+  }>;
+}
+
+export interface CrmEventItem {
+  id: string;
+  companyId: string;
+  ownerMembershipId: string | null;
+  name: string;
+  description: string | null;
+  type: EventType;
+  status: EventStatus;
+  location: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  capacity: number;
+  attendees: number;
+  interestedCount: number;
+  finalizedCount: number;
+  leadsCaptured: number;
+  wonLeads: number;
+  owner: { id: string; user: { id: string; fullName: string; email: string } } | null;
+}
+
+export interface CrmDashboardKpis {
+  totalLeads: number;
+  wonLeads: number;
+  pipelineValue: number;
+  wonValue: number;
+  conversionRate: number;
+  activeLeadTasks: number;
+  currency: string;
+}
+
+export interface CrmTrendPoint {
+  date: string;
+  created: number;
+  won: number;
+  value: number;
+}
+
+export interface CrmReportsResponse {
+  pipeline: Array<{ status: string; count: number; value: number }>;
+  sources: Array<{ source: string; count: number; won: number; value: number }>;
+  teamPerformance: Array<{
+    ownerMembershipId: string;
+    ownerName: string;
+    total: number;
+    won: number;
+    value: number;
+  }>;
+  eventConversion: Array<{
+    id: string;
+    name: string;
+    status: string;
+    attendees: number;
+    leadsCaptured: number;
+    interestedCount: number;
+    finalizedCount: number;
+  }>;
+}
+
+export interface GlobalSearchResponse {
+  leads: Array<{
+    id: string;
+    name: string;
+    companyName: string | null;
+    status: LeadStatus;
+    value: number | null;
+    currency: string;
+  }>;
+  tasks: Array<{
+    id: string;
+    title: string;
+    status: TaskStatus;
+    priority: TaskPriority;
+    project: { name: string } | null;
+  }>;
+  users: Array<{
+    id: string;
+    role: CompanyRole;
+    designation: string | null;
+    user: { id: string; fullName: string; email: string };
+  }>;
 }

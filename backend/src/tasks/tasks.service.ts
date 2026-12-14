@@ -250,6 +250,16 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       );
     }
 
+    if (dto.leadId) {
+      const lead = await this.prisma.lead.findFirst({
+        where: { id: dto.leadId, companyId },
+        select: { id: true },
+      });
+      if (!lead) {
+        throw new NotFoundException('Linked lead not found in this company');
+      }
+    }
+
     const now = new Date();
     const isPastOriginal = deadlineDate < now;
     const status = !dto.assigneeMembershipId
@@ -269,6 +279,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         notes: dto.notes?.trim() || null,
         assigneeMembershipId: dto.assigneeMembershipId ?? null,
         createdByMembershipId: tenant.membershipId,
+        leadId: dto.leadId ?? null,
         status,
         priority,
         originalDeadline: deadlineDate,

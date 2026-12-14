@@ -57,6 +57,9 @@ export default function CompanySettingsPage() {
   const [dailySummaryHour, setDailySummaryHour] = React.useState('8');
   const [slackWebhookUrl, setSlackWebhookUrl] = React.useState('');
   const [emailDigestEnabled, setEmailDigestEnabled] = React.useState(false);
+  const [currency, setCurrency] = React.useState('INR');
+  const [leadAutoAssign, setLeadAutoAssign] = React.useState(false);
+  const [notifyOnLeadAssignment, setNotifyOnLeadAssignment] = React.useState(true);
   const [testingSlack, setTestingSlack] = React.useState(false);
 
   const loadSettings = React.useCallback(async () => {
@@ -79,6 +82,9 @@ export default function CompanySettingsPage() {
       setDailySummaryHour(String(data.dailySummaryHour));
       setSlackWebhookUrl(data.slackWebhookUrl ?? '');
       setEmailDigestEnabled(Boolean(data.emailDigestEnabled));
+      setCurrency(data.currency ?? 'INR');
+      setLeadAutoAssign(Boolean(data.leadAutoAssign));
+      setNotifyOnLeadAssignment(data.notifyOnLeadAssignment ?? true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to load company settings');
     } finally {
@@ -108,6 +114,9 @@ export default function CompanySettingsPage() {
           dailySummaryHour: Number(dailySummaryHour),
           slackWebhookUrl: slackWebhookUrl.trim() || null,
           emailDigestEnabled,
+          currency: currency.trim().toUpperCase() || 'INR',
+          leadAutoAssign,
+          notifyOnLeadAssignment,
         }),
       });
       toast.success(`Saved workflow & analytics rules for ${companyName}`);
@@ -358,6 +367,44 @@ export default function CompanySettingsPage() {
                     </span>
                   </div>
                 </label>
+
+                <div className="space-y-2 border-t border-border pt-2.5">
+                  <div className="text-xs font-semibold text-foreground">
+                    LeadFlow CRM Settings
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="crm-currency">Default Lead Currency</Label>
+                    <Input
+                      id="crm-currency"
+                      value={currency}
+                      onChange={(e) => setCurrency(e.target.value)}
+                      placeholder="INR"
+                      className="max-w-32"
+                    />
+                  </div>
+                  <label className="flex cursor-pointer items-start gap-2 rounded-[var(--ds-radius)] border border-border bg-background px-2.5 py-2">
+                    <input
+                      type="checkbox"
+                      checked={leadAutoAssign}
+                      onChange={(e) => setLeadAutoAssign(e.target.checked)}
+                      className="mt-0.5 size-3.5 accent-primary"
+                    />
+                    <span className="text-xs text-foreground">
+                      Auto-assign new unassigned leads round-robin to permitted CRM members
+                    </span>
+                  </label>
+                  <label className="flex cursor-pointer items-start gap-2 rounded-[var(--ds-radius)] border border-border bg-background px-2.5 py-2">
+                    <input
+                      type="checkbox"
+                      checked={notifyOnLeadAssignment}
+                      onChange={(e) => setNotifyOnLeadAssignment(e.target.checked)}
+                      className="mt-0.5 size-3.5 accent-primary"
+                    />
+                    <span className="text-xs text-foreground">
+                      Notify owners &amp; co-assignees on lead assignment, transfer, or status change
+                    </span>
+                  </label>
+                </div>
 
                 <div className="flex justify-end pt-1">
                   <Button type="submit" disabled={saving}>

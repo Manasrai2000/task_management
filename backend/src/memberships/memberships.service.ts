@@ -8,11 +8,17 @@ import {
 } from '@nestjs/common';
 import { CompanyRole, RecordStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import {
+  ALL_CRM_PERMISSIONS,
+  CRM_PRESET_PERMISSIONS,
+  CrmAccessPreset,
+} from '../common/constants/crm-permissions.constants';
 import { AuthenticatedUser } from '../common/interfaces/auth-context.interface';
 import { MailService } from '../common/mail/mail.service';
 import { generateStrongPassword } from '../common/utils/password.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMemberDto } from './dto/create-member.dto';
+import { UpdateMemberCrmAccessDto } from './dto/update-member-crm-access.dto';
 import { UpdateMemberManagerDto } from './dto/update-member-manager.dto';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto';
 import { UpdateMemberStatusDto } from './dto/update-member-status.dto';
@@ -255,6 +261,49 @@ export class MembershipsService {
     }
 
     return updated;
+  }
+
+  async updateCrmAccess(
+    companyId: string,
+    membershipId: string,
+    dto: UpdateMemberCrmAccessDto,
+  ) {
+    const membership = await this.prisma.companyMembership.findFirst({
+      where: { id: membershipId, companyId },
+    });
+
+    if (!membership) {
+      throw new NotFoundException('Membership not found in this company');
+    }
+
+    const allowed = new Set<string>(ALL_CRM_PERMISSIONS);
+    let nextPermissions: string[] = [];
+    let nextPreset: string = CrmAccessPreset.CUSTOM;
+
+    if (dto.preset && dto.preset !== CrmAccessPreset.CUSTOM) {
+      nextPreset = dto.preset;
+      nextPermissions = [...CRM_PRESET_PERMISSIONS[dto.preset]];
+    } else if (Array.isArray(dto.permissions)) {
+      const unique = Array.from(
+        new Set(dto.permissions.filter((p) => allowed.has(p))),
+      );
+      nextPermissions = unique;
+      nextPreset =
+        unique.length === 0 ? CrmAccessPreset.NONE : CrmAccessPreset.CUSTOM;
+    } else {
+      throw new BadRequestException(
+        'Provide either a preset or a permissions array',
+      );
+    }
+
+    return this.prisma.companyMembership.update({
+      where: { id: membershipId },
+      data: {
+        crmPermissions: nextPermissions,
+        crmPreset: nextPreset,
+      },
+      include: memberInclude,
+    });
   }
 
   private async assertValidManager(companyId: string, managerMembershipId: string): Promise<void> {

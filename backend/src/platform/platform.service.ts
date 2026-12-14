@@ -113,6 +113,8 @@ export class PlatformService {
         companyName: m.company.name,
         role: m.role,
         status: m.status,
+        crmPermissions: m.crmPermissions,
+        crmPreset: m.crmPreset,
       })),
     }));
   }
@@ -174,6 +176,8 @@ export class PlatformService {
         companyName: m.company.name,
         role: m.role,
         status: m.status,
+        crmPermissions: m.crmPermissions,
+        crmPreset: m.crmPreset,
       })),
     };
   }

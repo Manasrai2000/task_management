@@ -38,6 +38,14 @@ export function resolveNotificationRoute(item: Pick<NotificationItem, 'companyId
   if (item.entityType === 'daily_summary') {
     return query.toString() ? `/my-work?${query.toString()}` : '/my-work';
   }
+  if (item.entityType === 'lead') {
+    const leadId =
+      typeof item.payload?.leadId === 'string' ? item.payload.leadId : item.entityId;
+    return leadId ? `/leads/${leadId}` : '/leads';
+  }
+  if (item.entityType === 'event') {
+    return '/events';
+  }
   const taskId =
     typeof item.payload?.taskId === 'string'
       ? item.payload.taskId

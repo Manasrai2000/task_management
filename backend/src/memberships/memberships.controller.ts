@@ -17,14 +17,17 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CompanyRole, RecordStatus } from '@prisma/client';
+import { CrmPermission } from '../common/constants/crm-permissions.constants';
 import { PERMISSIONS_MATRIX } from '../common/constants/roles.constants';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequireCompanyRoles } from '../common/decorators/require-company-roles.decorator';
+import { RequireCrmPermissions } from '../common/decorators/require-crm-permissions.decorator';
 import { RequireSuperAdmin } from '../common/decorators/require-super-admin.decorator';
 import { ErrorResponseDto } from '../common/dto/error-response.dto';
 import { AuthenticatedUser } from '../common/interfaces/auth-context.interface';
 import { CreateMemberDto } from './dto/create-member.dto';
 import { MembershipResponseDto } from './dto/membership-response.dto';
+import { UpdateMemberCrmAccessDto } from './dto/update-member-crm-access.dto';
 import { UpdateMemberManagerDto } from './dto/update-member-manager.dto';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto';
 import { UpdateMemberStatusDto } from './dto/update-member-status.dto';
@@ -122,6 +125,24 @@ export class MembershipsController {
     @Body() dto: UpdateMemberStatusDto,
   ) {
     return this.membershipsService.updateStatus(companyId, membershipId, dto);
+  }
+
+  @Patch('companies/:companyId/members/:membershipId/crm-access')
+  @RequireCrmPermissions(CrmPermission.CRM_MANAGE_ACCESS)
+  @ApiParam({ name: 'companyId', format: 'uuid' })
+  @ApiParam({ name: 'membershipId', format: 'uuid' })
+  @ApiOperation({
+    summary: 'Grant, update, or revoke LeadFlow CRM permissions for a member account',
+    description:
+      'Restricted to Super Admin or accounts holding crm.manage_access. Default for all accounts is zero CRM access.',
+  })
+  @ApiResponse({ status: 200, type: MembershipResponseDto })
+  async updateCrmAccess(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+    @Body() dto: UpdateMemberCrmAccessDto,
+  ) {
+    return this.membershipsService.updateCrmAccess(companyId, membershipId, dto);
   }
 
   @Get('roles/permissions-matrix')

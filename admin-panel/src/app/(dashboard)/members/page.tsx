@@ -2,8 +2,12 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Network, Power, UserCog, UserPlus, Users } from 'lucide-react';
+import { Network, Power, ShieldCheck, UserCog, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  CrmAccessDialog,
+  type CrmAccessTarget,
+} from '@/components/crm/crm-access-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -35,6 +39,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { apiRequest } from '@/lib/api-client';
+import { formatPresetLabel, hasCrmPermission } from '@/lib/crm-permissions';
 import { useAuth } from '@/providers/auth-provider';
 import { CompanyMembershipItem, CompanyRole } from '@/types/api';
 
@@ -45,6 +50,10 @@ export default function MembersPage() {
   const companyId = user?.activeCompany?.companyId;
   const canManageMembers =
     Boolean(user?.isSuperAdmin) || user?.activeCompany?.role === 'COMPANY_ADMIN';
+  const canManageCrmAccess =
+    Boolean(user?.isSuperAdmin) || hasCrmPermission(user, 'crm.manage_access');
+
+  const [crmTarget, setCrmTarget] = React.useState<CrmAccessTarget | null>(null);
 
   const [members, setMembers] = React.useState<CompanyMembershipItem[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -233,8 +242,11 @@ export default function MembersPage() {
                   <TableHead>Role</TableHead>
                   <TableHead>Designation</TableHead>
                   <TableHead>Manager</TableHead>
+                  <TableHead>CRM Access</TableHead>
                   <TableHead>Status</TableHead>
-                  {canManageMembers && <TableHead className="text-right">Actions</TableHead>}
+                  {(canManageMembers || canManageCrmAccess) && (
+                    <TableHead className="text-right">Actions</TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -262,41 +274,77 @@ export default function MembersPage() {
                       {m.manager ? m.manager.user.fullName : 'Company Admin (Fallback)'}
                     </TableCell>
                     <TableCell>
+                      <Badge
+                        variant={
+                          m.crmPermissions && m.crmPermissions.length > 0
+                            ? 'default'
+                            : 'outline'
+                        }
+                      >
+                        {formatPresetLabel(m.crmPreset, m.crmPermissions)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
                       <Badge variant={m.status === 'ACTIVE' ? 'success' : 'destructive'}>
                         {m.status}
                       </Badge>
                     </TableCell>
-                    {canManageMembers && (
+                    {(canManageMembers || canManageCrmAccess) && (
                       <TableCell className="text-right">
                         <div className="inline-flex items-center gap-1">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setManagerTarget(m);
-                              setNextManagerId(m.managerMembershipId ?? NONE_MANAGER);
-                            }}
-                          >
-                            <UserCog className="size-3" />
-                            Manager
-                          </Button>
-                          {user?.isSuperAdmin && (
+                          {canManageCrmAccess && (
                             <Button
-                              variant="ghost"
+                              variant="outline"
                               size="sm"
-                              onClick={() => void handleToggleRole(m)}
+                              onClick={() =>
+                                setCrmTarget({
+                                  companyId: m.companyId,
+                                  membershipId: m.id,
+                                  fullName: m.user.fullName,
+                                  email: m.user.email,
+                                  crmPermissions: m.crmPermissions,
+                                  crmPreset: m.crmPreset,
+                                })
+                              }
                             >
-                              {m.role === 'COMPANY_ADMIN' ? 'Make Employee' : 'Make Admin'}
+                              <ShieldCheck className="size-3" />
+                              CRM Access
                             </Button>
                           )}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => void handleToggleStatus(m)}
-                          >
-                            <Power className="size-3" />
-                            {m.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                          </Button>
+                          {canManageMembers && (
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setManagerTarget(m);
+                                  setNextManagerId(m.managerMembershipId ?? NONE_MANAGER);
+                                }}
+                              >
+                                <UserCog className="size-3" />
+                                Manager
+                              </Button>
+                              {user?.isSuperAdmin && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => void handleToggleRole(m)}
+                                >
+                                  {m.role === 'COMPANY_ADMIN'
+                                    ? 'Make Employee'
+                                    : 'Make Admin'}
+                                </Button>
+                              )}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => void handleToggleStatus(m)}
+                              >
+                                <Power className="size-3" />
+                                {m.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </TableCell>
                     )}
@@ -452,6 +500,12 @@ export default function MembersPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <CrmAccessDialog
+        target={crmTarget}
+        onClose={() => setCrmTarget(null)}
+        onSaved={loadMembers}
+      />
     </div>
   );
 }

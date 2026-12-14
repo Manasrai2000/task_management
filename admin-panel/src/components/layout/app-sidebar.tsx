@@ -5,13 +5,16 @@ import { usePathname } from 'next/navigation';
 import {
   BarChart3,
   Bell,
+  Briefcase,
   Building2,
   CalendarDays,
+  CalendarRange,
   CheckSquare,
   ClipboardCheck,
   FolderKanban,
   Globe,
   LayoutDashboard,
+  LineChart,
   Monitor,
   Moon,
   Network,
@@ -22,6 +25,7 @@ import {
   SlidersHorizontal,
   Smartphone,
   Sun,
+  TrendingUp,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -29,6 +33,7 @@ import { BrandLogo } from '@/components/brand/brand-logo';
 import { CompanySwitcher } from '@/components/layout/company-switcher';
 import { usePwaInstall } from '@/components/pwa/pwa-register';
 import { Button } from '@/components/ui/button';
+import { hasCrmPermission } from '@/lib/crm-permissions';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import { useGlobalLoading } from '@/providers/loading-provider';
@@ -61,7 +66,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const isSuperAdmin = Boolean(user?.isSuperAdmin);
   const isCompanyAdmin = user?.activeCompany?.role === 'COMPANY_ADMIN';
 
-  const navItems: NavItem[] = [
+  const workspaceItems: NavItem[] = [
     {
       href: '/',
       label: 'Overview',
@@ -85,18 +90,6 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
       label: 'Notifications',
       icon: Bell,
       visible: Boolean(user?.activeCompany),
-    },
-    {
-      href: '/companies',
-      label: 'Companies',
-      icon: Building2,
-      visible: isSuperAdmin,
-    },
-    {
-      href: '/users',
-      label: 'Global Users',
-      icon: Globe,
-      visible: isSuperAdmin,
     },
     {
       href: '/tasks',
@@ -134,6 +127,48 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
       icon: Network,
       visible: isSuperAdmin || isCompanyAdmin || Boolean(user?.activeCompany),
     },
+  ];
+
+  const crmItems: NavItem[] = [
+    {
+      href: '/lead-dashboard',
+      label: 'Lead Dashboard',
+      icon: TrendingUp,
+      visible: Boolean(user?.activeCompany) && hasCrmPermission(user, 'report.view'),
+    },
+    {
+      href: '/leads',
+      label: 'Leads',
+      icon: Briefcase,
+      visible: Boolean(user?.activeCompany) && hasCrmPermission(user, 'lead.view'),
+    },
+    {
+      href: '/events',
+      label: 'Events',
+      icon: CalendarRange,
+      visible: Boolean(user?.activeCompany) && hasCrmPermission(user, 'event.view'),
+    },
+    {
+      href: '/reports',
+      label: 'CRM Reports',
+      icon: LineChart,
+      visible: Boolean(user?.activeCompany) && hasCrmPermission(user, 'report.view'),
+    },
+  ];
+
+  const adminItems: NavItem[] = [
+    {
+      href: '/companies',
+      label: 'Companies',
+      icon: Building2,
+      visible: isSuperAdmin,
+    },
+    {
+      href: '/users',
+      label: 'Global Users',
+      icon: Globe,
+      visible: isSuperAdmin,
+    },
     {
       href: '/company-settings',
       label: 'Company Rules',
@@ -166,6 +201,12 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
     },
   ];
 
+  const navGroups = [
+    { label: 'Workspace', items: workspaceItems.filter((i) => i.visible) },
+    { label: 'LeadFlow CRM', items: crmItems.filter((i) => i.visible) },
+    { label: 'Platform & Settings', items: adminItems.filter((i) => i.visible) },
+  ].filter((g) => g.items.length > 0);
+
   return (
     <aside className="flex h-full w-[var(--ds-w-sidebar)] shrink-0 flex-col border-r border-border bg-card">
       <div className="flex h-[var(--ds-h-topbar)] items-center border-b border-border px-3">
@@ -187,51 +228,59 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
         <CompanySwitcher fullWidth />
       </div>
 
-      <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2">
-        <span className="px-2 pb-1 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Workspace
-        </span>
-        {navItems
-          .filter((item) => item.visible)
-          .map((item) => {
-            const Icon = item.icon;
-            const active =
-              item.href === '/'
-                ? pathname === '/'
-                : pathname.startsWith(item.href);
+      <nav className="flex flex-1 flex-col gap-3 overflow-y-auto p-2">
+        {navGroups.map((group, groupIdx) => (
+          <div
+            key={group.label}
+            className={cn(
+              'flex flex-col gap-0.5',
+              groupIdx > 0 && 'border-t border-border/70 pt-2.5',
+            )}
+          >
+            <span className="px-2 pb-1 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {group.label}
+            </span>
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const active =
+                item.href === '/'
+                  ? pathname === '/'
+                  : pathname.startsWith(item.href);
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => {
-                  if (pathname !== item.href) startNavigation();
-                  onNavigate?.();
-                }}
-                className={cn(
-                  'group relative flex h-8 shrink-0 items-center gap-2 rounded-[var(--ds-radius)] px-2 text-[length:var(--ds-font-size-sm)] font-medium transition-all duration-150 active:scale-[0.98] md:h-[var(--ds-h-btn)]',
-                  active
-                    ? 'bg-accent text-primary'
-                    : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
-                )}
-              >
-                <span
-                  aria-hidden="true"
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => {
+                    if (pathname !== item.href) startNavigation();
+                    onNavigate?.();
+                  }}
                   className={cn(
-                    'absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-primary transition-all duration-200',
-                    active ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0',
+                    'group relative flex h-8 shrink-0 items-center gap-2 rounded-[var(--ds-radius)] px-2 text-[length:var(--ds-font-size-sm)] font-medium transition-all duration-150 active:scale-[0.98] md:h-[var(--ds-h-btn)]',
+                    active
+                      ? 'bg-accent text-primary'
+                      : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
                   )}
-                />
-                <Icon
-                  className={cn(
-                    'size-4 shrink-0 transition-transform duration-150',
-                    active ? 'text-primary' : 'group-hover:translate-x-0.5',
-                  )}
-                />
-                <span className="truncate">{item.label}</span>
-              </Link>
-            );
-          })}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-primary transition-all duration-200',
+                      active ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0',
+                    )}
+                  />
+                  <Icon
+                    className={cn(
+                      'size-4 shrink-0 transition-transform duration-150',
+                      active ? 'text-primary' : 'group-hover:translate-x-0.5',
+                    )}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       {canInstall && !isStandalone && (

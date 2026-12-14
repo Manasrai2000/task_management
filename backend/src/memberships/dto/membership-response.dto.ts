@@ -62,4 +62,10 @@ export class MembershipResponseDto {
 
   @ApiPropertyOptional({ type: MemberManagerInfoDto, nullable: true })
   manager?: MemberManagerInfoDto | null;
+
+  @ApiProperty({ type: [String], default: [] })
+  crmPermissions!: string[];
+
+  @ApiPropertyOptional({ nullable: true })
+  crmPreset?: string | null;
 }

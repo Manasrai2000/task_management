@@ -66,6 +66,12 @@ export class UserMembershipProfileDto {
 
   @ApiPropertyOptional({ type: ManagerSummaryDto, nullable: true })
   manager!: ManagerSummaryDto | null;
+
+  @ApiProperty({ type: [String], default: [] })
+  crmPermissions!: string[];
+
+  @ApiPropertyOptional({ nullable: true })
+  crmPreset?: string | null;
 }
 
 export class ActiveCompanyContextDto {
@@ -95,6 +101,12 @@ export class ActiveCompanyContextDto {
 
   @ApiProperty({ enum: Capability, isArray: true })
   capabilities!: Capability[];
+
+  @ApiProperty({ type: [String], default: [] })
+  crmPermissions!: string[];
+
+  @ApiPropertyOptional({ nullable: true })
+  crmPreset?: string | null;
 }
 
 export class UserProfileDto {

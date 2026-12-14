@@ -1,8 +1,12 @@
 'use client';
 
 import * as React from 'react';
-import { Power, Search, Shield, ShieldOff, Users } from 'lucide-react';
+import { Power, Search, Shield, ShieldCheck, ShieldOff, Users } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  CrmAccessDialog,
+  type CrmAccessTarget,
+} from '@/components/crm/crm-access-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,6 +21,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { apiRequest } from '@/lib/api-client';
+import { formatPresetLabel } from '@/lib/crm-permissions';
 import { useAuth } from '@/providers/auth-provider';
 import { PlatformUserItem, RecordStatus } from '@/types/api';
 
@@ -26,6 +31,7 @@ export default function PlatformUsersPage() {
   const [loading, setLoading] = React.useState(true);
   const [search, setSearch] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState<'ALL' | RecordStatus>('ALL');
+  const [crmTarget, setCrmTarget] = React.useState<CrmAccessTarget | null>(null);
 
   const loadUsers = React.useCallback(async () => {
     if (!user?.isSuperAdmin) {
@@ -191,13 +197,32 @@ export default function PlatformUsersPage() {
                         ) : (
                           <div className="flex flex-wrap gap-1">
                             {u.memberships.map((m) => (
-                              <Badge
+                              <button
                                 key={m.membershipId}
-                                variant={m.status === 'ACTIVE' ? 'outline' : 'destructive'}
+                                type="button"
+                                onClick={() =>
+                                  setCrmTarget({
+                                    companyId: m.companyId,
+                                    companyName: m.companyName,
+                                    membershipId: m.membershipId,
+                                    fullName: u.fullName,
+                                    email: u.email,
+                                    crmPermissions: m.crmPermissions,
+                                    crmPreset: m.crmPreset,
+                                  })
+                                }
+                                title="Click to configure LeadFlow CRM access for this account"
+                                className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-[10px] hover:border-primary/60 hover:bg-muted/60"
                               >
-                                {m.companyName} ·{' '}
-                                {m.role === 'COMPANY_ADMIN' ? 'Admin' : 'Emp'}
-                              </Badge>
+                                <span className="font-medium">{m.companyName}</span>
+                                <span className="text-muted-foreground">
+                                  ({m.role === 'COMPANY_ADMIN' ? 'Admin' : 'Emp'})
+                                </span>
+                                <ShieldCheck className="size-3 text-primary" />
+                                <span className="text-primary">
+                                  {formatPresetLabel(m.crmPreset, m.crmPermissions)}
+                                </span>
+                              </button>
                             ))}
                           </div>
                         )}
@@ -251,6 +276,12 @@ export default function PlatformUsersPage() {
           )}
         </CardContent>
       </Card>
+
+      <CrmAccessDialog
+        target={crmTarget}
+        onClose={() => setCrmTarget(null)}
+        onSaved={loadUsers}
+      />
     </div>
   );
 }

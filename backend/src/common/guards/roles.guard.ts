@@ -8,7 +8,13 @@ import {
 import { Reflector } from '@nestjs/core';
 import { CompanyRole, RecordStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  ALL_CRM_PERMISSIONS,
+  CrmPermission,
+  resolveEffectiveCrmPermissions,
+} from '../constants/crm-permissions.constants';
 import { REQUIRED_COMPANY_ROLES_KEY } from '../decorators/require-company-roles.decorator';
+import { REQUIRED_CRM_PERMISSIONS_KEY } from '../decorators/require-crm-permissions.decorator';
 import { REQUIRE_SUPER_ADMIN_KEY } from '../decorators/require-super-admin.decorator';
 import { AuthenticatedUser, TenantContext } from '../interfaces/auth-context.interface';
 
@@ -30,7 +36,15 @@ export class RolesGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
 
-    if (!requireSuperAdmin && !requiredCompanyRoles) {
+    const requiredCrmPermissions = this.reflector.getAllAndOverride<
+      CrmPermission[]
+    >(REQUIRED_CRM_PERMISSIONS_KEY, [context.getHandler(), context.getClass()]);
+
+    if (
+      !requireSuperAdmin &&
+      !requiredCompanyRoles &&
+      (!requiredCrmPermissions || requiredCrmPermissions.length === 0)
+    ) {
       return true;
     }
 
@@ -45,7 +59,10 @@ export class RolesGuard implements CanActivate {
       throw new ForbiddenException('Super Admin privileges are required');
     }
 
-    if (!requiredCompanyRoles) {
+    if (
+      !requiredCompanyRoles &&
+      (!requiredCrmPermissions || requiredCrmPermissions.length === 0)
+    ) {
       return true;
     }
 
@@ -79,6 +96,7 @@ export class RolesGuard implements CanActivate {
         membershipId: null,
         companyRole: null,
         isSuperAdminOverride: true,
+        crmPermissions: [...ALL_CRM_PERMISSIONS],
       };
       request.tenantContext = tenantContext;
       return true;
@@ -105,12 +123,28 @@ export class RolesGuard implements CanActivate {
     }
 
     if (
+      requiredCompanyRoles &&
       requiredCompanyRoles.length > 0 &&
       !requiredCompanyRoles.includes(membership.role)
     ) {
       throw new ForbiddenException(
         `Insufficient company role. Required: ${requiredCompanyRoles.join(' or ')}`,
       );
+    }
+
+    const effectiveCrmPermissions = resolveEffectiveCrmPermissions({
+      isSuperAdmin: user.isSuperAdmin,
+      crmPermissions: membership.crmPermissions,
+    });
+
+    if (requiredCrmPermissions && requiredCrmPermissions.length > 0) {
+      const grantedSet = new Set<string>(effectiveCrmPermissions);
+      const missing = requiredCrmPermissions.filter((perm) => !grantedSet.has(perm));
+      if (missing.length > 0) {
+        throw new ForbiddenException(
+          `CRM access not granted for this account (missing: ${missing.join(', ')})`,
+        );
+      }
     }
 
     const tenantContext: TenantContext = {
@@ -121,6 +155,7 @@ export class RolesGuard implements CanActivate {
       membershipId: membership.id,
       companyRole: membership.role,
       isSuperAdminOverride: false,
+      crmPermissions: effectiveCrmPermissions,
     };
     request.tenantContext = tenantContext;
     return true;

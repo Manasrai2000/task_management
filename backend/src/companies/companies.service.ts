@@ -252,6 +252,18 @@ export class CompaniesService {
         ...(dto.emailDigestEnabled !== undefined
           ? { emailDigestEnabled: dto.emailDigestEnabled }
           : {}),
+        ...(dto.currency !== undefined
+          ? { currency: dto.currency.trim().toUpperCase() || 'INR' }
+          : {}),
+        ...(dto.leadAutoAssign !== undefined
+          ? { leadAutoAssign: dto.leadAutoAssign }
+          : {}),
+        ...(dto.notifyOnLeadAssignment !== undefined
+          ? { notifyOnLeadAssignment: dto.notifyOnLeadAssignment }
+          : {}),
+        ...(dto.defaultLeadProjectId !== undefined
+          ? { defaultLeadProjectId: dto.defaultLeadProjectId || null }
+          : {}),
       },
     });
   }
